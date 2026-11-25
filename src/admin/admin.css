@@ -163,9 +163,9 @@ select {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
-    transparent 63px,
-    var(--color-line) 63px,
-    var(--color-line) 64px
+    transparent 107px,
+    var(--color-line) 107px,
+    var(--color-line) 108px
   );
 }
 .day-lane--today {
@@ -174,41 +174,37 @@ select {
 
 .appointment-card {
   z-index: 1;
-  border: 1px solid;
-  border-left-width: 3px;
-  border-radius: 8px;
-  padding: 6px 7px;
+  border: 0;
+  border-radius: 10px;
+  padding: 6px 9px;
   color: var(--color-graphite);
-  box-shadow: 0 2px 8px rgb(43 43 43 / 5%);
   transition:
-    box-shadow 0.2s,
-    transform 0.2s;
+    filter 0.15s,
+    transform 0.15s,
+    box-shadow 0.15s;
 }
 
 .appointment-card:hover {
   z-index: 2;
   transform: translateY(-1px);
-  box-shadow: 0 5px 14px rgb(43 43 43 / 12%);
+  filter: brightness(0.96);
+  box-shadow: 0 4px 12px rgb(43 43 43 / 10%);
 }
 .appointment-card--confirmed {
-  border-color: #e4d49b;
-  border-left-color: var(--color-gold);
-  background: #fbf5e5;
+  background: var(--color-champagne);
+  color: #3d2f0a;
 }
 .appointment-card--completed {
-  border-color: #cfd5c6;
-  border-left-color: var(--color-sage-dark);
-  background: #f0f3ea;
+  background: var(--color-status-active-bg);
+  color: var(--color-status-active-text);
 }
 .appointment-card--cancelled {
-  border-color: #e8cfc0;
-  border-left-color: var(--color-caramel-dark);
-  background: #faf0ea;
+  background: var(--color-status-inactive-bg);
+  color: var(--color-status-inactive-text);
 }
 .appointment-card--missed {
-  border-color: #dcd6cf;
-  border-left-color: var(--color-stone);
-  background: #f5f2ee;
+  background: #eae5df;
+  color: #57534e;
 }
 
 .appointment-dialog {

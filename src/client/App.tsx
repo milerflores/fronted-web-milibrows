@@ -36,6 +36,7 @@ function App() {
   const page = route.split("/")[0].split("?")[0];
   const home = ["inicio", "servicios", "estilistas"].includes(page);
   const client = session?.role === "cliente";
+  const standaloneAuth = !session && ["login", "registro", "recuperar"].includes(page);
 
   useEffect(() => {
     const update = () => {
@@ -84,9 +85,10 @@ function App() {
     <div
       className={`client-shell flex min-h-screen flex-col bg-ivory font-sans text-graphite ${home ? "client-shell--home" : ""}`}
     >
-      <header
-        className={`client-header ${home ? "client-header--home absolute inset-x-0 top-0 z-20" : "relative z-20 border-b border-line bg-ivory"}`}
-      >
+      {!standaloneAuth && (
+        <header
+          className={`client-header ${home ? "client-header--home absolute inset-x-0 top-0 z-20" : "relative z-20 border-b border-line bg-ivory"}`}
+        >
         <div className="client-container flex min-h-[88px] items-center justify-between gap-5 py-4">
           <a
             href="#inicio"
@@ -219,7 +221,8 @@ function App() {
           </nav>
         )}
       </header>
-      <div className="flex flex-1 flex-col">
+      )}
+      <div className={`flex flex-1 flex-col ${standaloneAuth ? 'justify-center' : ''}`}>
         <div
           className={
             home ? "absolute top-28 z-10 w-full px-5" : "client-container"
@@ -359,41 +362,43 @@ function App() {
           </main>
         )}
       </div>
-      <footer className="bg-black text-white">
-        <div className="client-container grid items-start gap-8 py-14 sm:grid-cols-3">
-          <div>
-            <p className="font-display text-2xl sm:text-3xl">
-              MiliBrows Studio
-            </p>
-            <p className="mt-3 text-sm leading-relaxed text-white/75">
-              Un espacio para disfrutar cada atención.
-            </p>
-          </div>
-          <nav
-            aria-label="Pie de página"
-            className="flex flex-col items-start gap-3 text-sm"
-          >
-            {navigation.map((item) => (
+      {!standaloneAuth && (
+        <footer className="bg-black text-white">
+          <div className="client-container grid items-start gap-8 py-14 sm:grid-cols-3">
+            <div>
+              <p className="font-display text-2xl sm:text-3xl">
+                MiliBrows Studio
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-white/75">
+                Un espacio para disfrutar cada atención.
+              </p>
+            </div>
+            <nav
+              aria-label="Pie de página"
+              className="flex flex-col items-start gap-3 text-sm"
+            >
+              {navigation.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="text-white/85 transition hover:text-champagne"
+                >
+                  {item.label}
+                </a>
+              ))}
               <a
-                key={item.href}
-                href={item.href}
+                href={appUrl("admin", "#login")}
                 className="text-white/85 transition hover:text-champagne"
               >
-                {item.label}
+                Acceso del personal
               </a>
-            ))}
-            <a
-              href={appUrl("admin", "#login")}
-              className="text-white/85 transition hover:text-champagne"
-            >
-              Acceso del personal
-            </a>
-          </nav>
-          <div className="text-sm leading-relaxed text-white/75">
-            <p>Jirón Alberto Montellanos 289, Lima 15018</p>
+            </nav>
+            <div className="text-sm leading-relaxed text-white/75">
+              <p>Jirón Alberto Montellanos 289, Lima 15018</p>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

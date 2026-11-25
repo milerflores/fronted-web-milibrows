@@ -5,6 +5,7 @@ import { signIn } from '../../shared/agenda/authService'
 import type { Session } from '../../shared/agenda/authService'
 import { Feedback, Field } from '../../shared/components/Forms'
 import { SignInForm } from '../../shared/components/SignInForm'
+import logo from '../../assets/images/logo/logo.png'
 
 export function ClientAccessPage({
   mode,
@@ -58,9 +59,18 @@ export function ClientAccessPage({
     }
   }
   return (
-    <main id="contenido" className="client-container py-12 sm:py-16">
-      <section className="api-panel mx-auto max-w-xl">
-        <h1 className="mb-8 text-center font-display text-3xl sm:text-4xl">
+    <main id="contenido" className="client-container py-10 sm:py-14">
+      <section
+        className={`api-panel mx-auto w-full ${mode === 'login' ? 'max-w-[460px]' : 'max-w-xl'}`}
+      >
+        <a
+          href="#inicio"
+          aria-label="MiliBrows Studio, volver al inicio"
+          className="mb-6 block text-center"
+        >
+          <img src={logo} alt="MiliBrows Studio" className="mx-auto w-[170px]" />
+        </a>
+        <h1 className="mb-8 text-center font-display text-2xl sm:text-3xl">
           {mode === 'login' ? 'Nos alegra que estés de vuelta' : 'Crea tu cuenta'}
         </h1>
         {mode === 'login' ? (
@@ -160,10 +170,15 @@ export function ClientAccessPage({
         <p className="mt-7 text-center text-sm text-stone">
           {mode === 'login' ? '¿Aún no tienes cuenta? ' : '¿Ya tienes cuenta? '}
           <a
-            className="font-semibold text-graphite underline"
+            className="font-semibold text-graphite underline underline-offset-4"
             href={mode === 'login' ? '#registro' : '#login'}
           >
             {mode === 'login' ? 'Regístrate' : 'Inicia sesión'}
+          </a>
+        </p>
+        <p className="mt-4 text-center text-sm">
+          <a href="#inicio" className="font-medium text-stone transition hover:text-graphite">
+            ← Volver al inicio
           </a>
         </p>
       </section>

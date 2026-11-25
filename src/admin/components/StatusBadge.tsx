@@ -1,10 +1,10 @@
 import type { AppointmentStatus } from '../../shared/agenda/types'
 
 const statusClasses: Record<AppointmentStatus, string> = {
-  confirmada: 'bg-[#F8EFD3] text-[#705917]',
-  completada: 'bg-[#E7EBDD] text-sage-dark',
-  cancelada: 'bg-[#F5E8E2] text-caramel-dark',
-  'no asistió': 'bg-sand text-stone',
+  confirmada: 'bg-champagne text-[#3D2F0A]',
+  completada: 'bg-status-active-bg text-status-active-text',
+  cancelada: 'bg-status-inactive-bg text-status-inactive-text',
+  'no asistió': 'bg-[#EAE5DF] text-[#57534E]',
 }
 
 export function StatusBadge({ status }: { status: AppointmentStatus }) {

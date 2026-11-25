@@ -13,7 +13,6 @@ export function SignInForm({
 }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
@@ -46,16 +45,13 @@ export function SignInForm({
       />
       <Field
         label="Contraseña"
-        type={visible ? 'text' : 'password'}
+        type="password"
         autoComplete="current-password"
         required
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
-      <div className="flex flex-wrap justify-between gap-3 text-sm">
-        <button type="button" className="font-semibold" onClick={() => setVisible(!visible)}>
-          {visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-        </button>
+      <div className="flex justify-end text-sm">
         <a href="#recuperar" className="underline underline-offset-4">
           Olvidé mi contraseña
         </a>

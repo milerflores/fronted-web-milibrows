@@ -5,7 +5,7 @@ import { mapAppointment } from '../shared/agenda/agendaService'
 import { restoreSession, signOut } from '../shared/agenda/authService'
 import type { Session } from '../shared/agenda/authService'
 import { useAuth } from '../shared/agenda/useAuth'
-import { addDays, dateFromKey, dateKey, todayKey } from '../shared/agenda/dates'
+import { addDays, dateFromKey, dateKey, startOfWeek, todayKey } from '../shared/agenda/dates'
 import type {
   AgendaData,
   Appointment,
@@ -34,6 +34,7 @@ import { LoyaltyPage } from './components/LoyaltyPage'
 import { PaymentsPage } from './components/PaymentsPage'
 import { InventoryPage } from './components/InventoryPage'
 import { StatusBadge } from './components/StatusBadge'
+import { AgendaCalendar } from './components/AgendaCalendar'
 import logo from '../assets/images/logo/logo.png'
 
 function readRoute() {
@@ -192,6 +193,8 @@ function Workspace({
   onLogout: () => void
   loggingOut: boolean
 }) {
+  const [agendaMode, setAgendaMode] = useState<'calendar' | 'list'>('calendar')
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(dateFromKey(todayKey())))
   const [from, setFrom] = useState(todayKey)
   const [until, setUntil] = useState(() => dateKey(addDays(dateFromKey(todayKey()), 6)))
   const [status, setStatus] = useState('')
@@ -205,13 +208,15 @@ function Workspace({
     null,
   )
   const [notice, setNotice] = useState('')
-  const datesValid = !!from && !!until && until >= from
-  const params = new URLSearchParams({ fecha_desde: from, fecha_hasta: until })
+  const queryFrom = agendaMode === 'calendar' ? dateKey(weekStart) : from
+  const queryUntil = agendaMode === 'calendar' ? dateKey(addDays(weekStart, 5)) : until
+  const datesValid = !!queryFrom && !!queryUntil && queryUntil >= queryFrom
+  const params = new URLSearchParams({ fecha_desde: queryFrom, fecha_hasta: queryUntil })
   if (status) params.set('estado', status)
   const query = useApi<AppointmentDto[]>(datesValid ? `/citas?${params}` : null, true)
   const summary = useApi<Summary>(
     session.role === 'administrador' && datesValid && route === 'agenda'
-      ? `/administracion/resumen?fecha_desde=${from}&fecha_hasta=${until}`
+      ? `/administracion/resumen?fecha_desde=${queryFrom}&fecha_hasta=${queryUntil}`
       : null,
   )
   const actor = useMemo<Actor>(
@@ -319,7 +324,35 @@ function Workspace({
               </h1>
               <p className="mt-2 text-sm text-stone">Horarios de atención en Lima.</p>
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                role="group"
+                aria-label="Modo de vista de agenda"
+                className="inline-flex rounded-full border border-line bg-white p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => setAgendaMode('calendar')}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                    agendaMode === 'calendar'
+                      ? 'bg-champagne text-black'
+                      : 'text-stone hover:text-graphite'
+                  }`}
+                >
+                  Calendario
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAgendaMode('list')}
+                  className={`cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
+                    agendaMode === 'list'
+                      ? 'bg-champagne text-black'
+                      : 'text-stone hover:text-graphite'
+                  }`}
+                >
+                  Lista
+                </button>
+              </div>
               <button
                 className="api-secondary"
                 onClick={() => {
@@ -342,22 +375,66 @@ function Workspace({
               )}
             </div>
           </div>
-          <section className="api-panel grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <Field
-              label="Desde"
-              type="date"
-              required
-              value={from}
-              onChange={(event) => setFrom(event.target.value)}
-            />
-            <Field
-              label="Hasta"
-              type="date"
-              required
-              min={from}
-              value={until}
-              onChange={(event) => setUntil(event.target.value)}
-            />
+          <section className="api-panel grid items-end gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {agendaMode === 'calendar' ? (
+              <div className="sm:col-span-2">
+                <p className="text-sm font-semibold">Semana visible</p>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="api-secondary"
+                    aria-label="Semana anterior"
+                    onClick={() => setWeekStart((current) => addDays(current, -7))}
+                  >
+                    ← Anterior
+                  </button>
+                  <button
+                    type="button"
+                    className="api-secondary"
+                    onClick={() => setWeekStart(startOfWeek(dateFromKey(todayKey())))}
+                  >
+                    Hoy
+                  </button>
+                  <button
+                    type="button"
+                    className="api-secondary"
+                    aria-label="Semana siguiente"
+                    onClick={() => setWeekStart((current) => addDays(current, 7))}
+                  >
+                    Siguiente →
+                  </button>
+                  <span className="ml-1 text-sm font-semibold text-graphite capitalize">
+                    {new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' }).format(
+                      weekStart,
+                    )}{' '}
+                    –{' '}
+                    {new Intl.DateTimeFormat('es-PE', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    }).format(addDays(weekStart, 5))}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Field
+                  label="Desde"
+                  type="date"
+                  required
+                  value={from}
+                  onChange={(event) => setFrom(event.target.value)}
+                />
+                <Field
+                  label="Hasta"
+                  type="date"
+                  required
+                  min={from}
+                  value={until}
+                  onChange={(event) => setUntil(event.target.value)}
+                />
+              </>
+            )}
             <label className="block text-sm font-semibold">
               Estado
               <select
@@ -418,47 +495,72 @@ function Workspace({
                 ))}
               </div>
               {summary.error && <Feedback error={summary.error} onRetry={summary.reload} />}
-              {days.map((day) => (
-                <section key={day}>
-                  <h2 className="mb-4 font-display text-xl capitalize">
-                    {new Intl.DateTimeFormat('es-PE', {
-                      weekday: 'long',
-                      day: 'numeric',
-                      month: 'long',
-                    }).format(dateFromKey(day))}
-                  </h2>
-                  <div className="grid auto-rows-fr gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {items
-                      .filter((item) => item.date === day)
-                      .map((item) => (
-                        <button
-                          key={item.id}
-                          className="api-panel flex h-full w-full flex-col items-stretch text-left transition hover:border-gold focus-visible:outline-2 focus-visible:outline-gold"
-                          onClick={() => {
-                            setSelected(item)
-                            setNotice('')
-                          }}
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <strong>{item.startTime}</strong>
-                            <StatusBadge status={item.status} />
-                          </div>
-                          <h3 className="mt-4 font-semibold">
-                            {item.client?.name ?? `Cliente ${item.clientId}`}
-                          </h3>
-                          <p className="mt-1 text-sm text-stone">{item.stylistName}</p>
-                          <p className="mt-auto pt-4 text-sm leading-relaxed">
-                            {item.services.map((service) => service.serviceName).join(' · ')}
-                          </p>
-                        </button>
-                      ))}
-                  </div>
-                </section>
-              ))}
-              {!items.length && (
-                <p className="api-panel text-sm text-stone">
-                  No hay citas en el período y filtros seleccionados.
-                </p>
+              {agendaMode === 'calendar' ? (
+                <AgendaCalendar
+                  weekStart={weekStart}
+                  appointments={items}
+                  onSelect={(item) => {
+                    setSelected(item)
+                    setNotice('')
+                  }}
+                />
+              ) : (
+                <>
+                  {days.map((day) => (
+                    <section key={day}>
+                      <h2 className="mb-4 font-display text-xl capitalize">
+                        {new Intl.DateTimeFormat('es-PE', {
+                          weekday: 'long',
+                          day: 'numeric',
+                          month: 'long',
+                        }).format(dateFromKey(day))}
+                      </h2>
+                      <div className="grid auto-rows-fr gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        {items
+                          .filter((item) => item.date === day)
+                          .map((item) => (
+                            <button
+                              key={item.id}
+                              className="api-panel flex h-full w-full flex-col items-stretch text-left transition hover:border-gold focus-visible:outline-2 focus-visible:outline-gold"
+                              onClick={() => {
+                                setSelected(item)
+                                setNotice('')
+                              }}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <strong>{item.startTime}</strong>
+                                <StatusBadge status={item.status} />
+                              </div>
+                              <dl className="mt-4 space-y-1.5 text-sm">
+                                <div>
+                                  <dt className="inline text-xs font-semibold text-stone">
+                                    Cliente:{' '}
+                                  </dt>
+                                  <dd className="inline font-semibold text-graphite">
+                                    {item.client?.name ?? `Cliente ${item.clientId}`}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="inline text-xs font-semibold text-stone">
+                                    Estilista:{' '}
+                                  </dt>
+                                  <dd className="inline text-graphite">{item.stylistName}</dd>
+                                </div>
+                              </dl>
+                              <p className="mt-auto pt-4 text-sm leading-relaxed">
+                                {item.services.map((service) => service.serviceName).join(' · ')}
+                              </p>
+                            </button>
+                          ))}
+                      </div>
+                    </section>
+                  ))}
+                  {!items.length && (
+                    <p className="api-panel text-sm text-stone">
+                      No hay citas en el período y filtros seleccionados.
+                    </p>
+                  )}
+                </>
               )}
             </>
           )}
