@@ -61,17 +61,17 @@ const tierThemes: Record<
     tagline: 'Tu punto de partida en MiliBrows Studio.',
   },
   golden: {
-    card: 'border-gold/80 bg-gradient-to-br from-[#FCF5DC] via-[#F4DFA0] to-[#E5C267] text-black',
-    avatar: 'bg-black text-champagne',
-    badge: 'border border-black/15 bg-white/55 text-black',
-    discount: 'bg-black text-champagne',
-    kpi: 'border border-gold/40 bg-white/65 text-black',
-    muted: 'text-black/75',
-    track: 'bg-white/65',
-    fill: 'bg-black',
-    action: 'border border-black/15 bg-white/85 text-black hover:bg-white',
+    card: 'border-[#8C6839]/80 bg-gradient-to-br from-[#B8925A] via-[#9A7442] to-[#7C5A30] text-ivory',
+    avatar: 'bg-champagne text-black shadow-sm',
+    badge: 'border border-champagne/45 bg-black/20 text-champagne',
+    discount: 'bg-champagne text-black shadow-sm',
+    kpi: 'border border-white/18 bg-black/15 text-ivory',
+    muted: 'text-ivory/85',
+    track: 'bg-black/25',
+    fill: 'bg-champagne',
+    action: 'border border-white/30 bg-white/15 text-ivory hover:bg-white/25',
     tabActive: 'bg-champagne text-black',
-    accentBorder: 'border-t-2 border-t-gold',
+    accentBorder: 'border-t-2 border-t-[#9A7442]',
     tagline: 'Beneficios preferenciales por tu constancia.',
   },
   vip: {
@@ -226,18 +226,23 @@ function ProfileEditor({
   )
 }
 
-export function MyProfilePage() {
+export function MyHomePage() {
   const profile = useApi<ProfileDto>('/mi-perfil')
   const loyalty = useApi<LoyaltyDto>('/mi-perfil/fidelizacion')
   const payments = useApi<ClientPaymentDto[]>('/mi-perfil/pagos', true)
-  const history = useApi<AppointmentDto[]>('/citas?estado=completada', true)
-  const [editing, setEditing] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [section, setSection] = useState<'datos' | 'puntos' | 'pagos' | 'historial'>('datos')
+  const appointmentsQuery = useApi<AppointmentDto[]>('/citas', true)
+  const [section, setSection] = useState<'proximas' | 'puntos' | 'pagos' | 'historial'>('proximas')
   const client = profile.data ? profileClient(profile.data) : null
-  const visits = (history.data ?? [])
-    .map(mapAppointment)
-    .filter((item) => item.services.some((service) => service.result === 'realizado'))
+  const allAppointments = (appointmentsQuery.data ?? []).map(mapAppointment)
+  const upcoming = allAppointments
+    .filter((item) => item.status === 'confirmada' && new Date(item.startsAt) > new Date())
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+  const visits = allAppointments
+    .filter(
+      (item) =>
+        item.status === 'completada' &&
+        item.services.some((service) => service.result === 'realizado'),
+    )
     .reverse()
 
   const rawCode = loyalty.data?.nivel.codigo
@@ -257,7 +262,7 @@ export function MyProfilePage() {
     : 100
 
   const tabs: { id: typeof section; label: string; count?: number }[] = [
-    { id: 'datos', label: 'Mis datos' },
+    { id: 'proximas', label: 'Próximas citas', count: upcoming.length },
     { id: 'puntos', label: 'Movimientos de puntos', count: loyalty.data?.movimientos.length },
     { id: 'pagos', label: 'Mis pagos', count: payments.data?.length },
     { id: 'historial', label: 'Historial de atenciones', count: visits.length },
@@ -266,17 +271,12 @@ export function MyProfilePage() {
   return (
     <main id="contenido" className="client-container py-10 sm:py-14">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-3xl sm:text-4xl">Mi perfil y beneficios</h1>
+        <h1 className="font-display text-3xl sm:text-4xl">Mi inicio</h1>
         <a href="#reservar" className="api-primary">
           Reservar nueva cita
         </a>
       </div>
-      <Feedback
-        loading={profile.loading}
-        error={profile.error}
-        onRetry={profile.reload}
-        notice={notice}
-      />
+      <Feedback loading={profile.loading} error={profile.error} onRetry={profile.reload} />
 
       {(client || loyalty.data) && (
         <section
@@ -317,15 +317,6 @@ export function MyProfilePage() {
                 <p className={`mt-1 text-sm ${theme.muted}`}>{theme.tagline}</p>
               </div>
             </div>
-            {client && (
-              <button
-                type="button"
-                className={`inline-flex min-h-[42px] shrink-0 cursor-pointer items-center justify-center rounded-full px-5 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-gold ${theme.action}`}
-                onClick={() => setEditing(true)}
-              >
-                Editar mis datos
-              </button>
-            )}
           </div>
 
           <Feedback loading={loyalty.loading} error={loyalty.error} onRetry={loyalty.reload} />
@@ -387,7 +378,7 @@ export function MyProfilePage() {
       )}
 
       <nav
-        aria-label="Secciones de mi perfil"
+        aria-label="Secciones de mi inicio"
         className="mt-8 flex flex-wrap gap-2 border-b border-line pb-4"
       >
         {tabs.map((item) => (
@@ -399,7 +390,7 @@ export function MyProfilePage() {
             className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-gold ${
               section === item.id
                 ? theme.tabActive
-                : 'bg-white text-stone border border-line hover:bg-sand hover:text-graphite'
+                : 'border border-line bg-white text-stone hover:bg-sand hover:text-graphite'
             }`}
           >
             <span>{item.label}</span>
@@ -410,38 +401,50 @@ export function MyProfilePage() {
         ))}
       </nav>
 
-      {section === 'datos' && client && (
-        <section className={`api-panel mt-6 ${theme.accentBorder}`}>
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className="font-display text-2xl">Información de contacto</h2>
-            <button type="button" className="api-secondary" onClick={() => setEditing(true)}>
-              Actualizar datos
-            </button>
-          </div>
-          <dl className="mt-6 grid gap-5 text-sm sm:grid-cols-2">
-            <div className="rounded-card bg-ivory p-4">
-              <dt className="text-xs font-medium text-stone">DNI</dt>
-              <dd className="mt-1 font-semibold">{client.dni || 'Sin registrar'}</dd>
+      {section === 'proximas' && (
+        <section className="mt-6">
+          <Feedback
+            loading={appointmentsQuery.loading}
+            error={appointmentsQuery.error}
+            onRetry={appointmentsQuery.reload}
+          />
+          {!appointmentsQuery.loading && !appointmentsQuery.error && !upcoming.length && (
+            <div className={`api-panel ${theme.accentBorder}`}>
+              <p className="text-sm text-stone">No tienes citas próximas agendadas por el momento.</p>
+              <a href="#reservar" className="api-primary mt-5">
+                Reservar una cita
+              </a>
             </div>
-            <div className="rounded-card bg-ivory p-4">
-              <dt className="text-xs font-medium text-stone">Correo de acceso</dt>
-              <dd className="mt-1 break-all font-semibold">{profile.data?.correo}</dd>
+          )}
+          {upcoming.length > 0 && (
+            <div className="grid auto-rows-fr gap-5 md:grid-cols-2">
+              {upcoming.map((item) => (
+                <article
+                  key={item.id}
+                  className={`api-panel flex h-full flex-col ${theme.accentBorder}`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center rounded-full bg-champagne px-3 py-1 text-xs font-semibold text-[#3D2F0A]">
+                      Confirmada
+                    </span>
+                    <span className="text-xs text-stone">Cita #{item.id}</span>
+                  </div>
+                  <h3 className="mt-3 font-display text-2xl">
+                    {item.date} · {item.startTime}
+                  </h3>
+                  <p className="mt-1.5 text-sm text-stone">Estilista: {item.stylistName}</p>
+                  <p className="mt-3 text-sm leading-relaxed">
+                    {item.services.map((service) => service.serviceName).join(' · ')}
+                  </p>
+                  <div className="mt-auto pt-5">
+                    <a href={`#mis-citas/${item.id}`} className="api-secondary">
+                      Gestionar cita
+                    </a>
+                  </div>
+                </article>
+              ))}
             </div>
-            <div className="rounded-card bg-ivory p-4">
-              <dt className="text-xs font-medium text-stone">Teléfono</dt>
-              <dd className="mt-1 font-semibold">{client.phone || 'Sin registrar'}</dd>
-            </div>
-            <div className="rounded-card bg-ivory p-4">
-              <dt className="text-xs font-medium text-stone">Correo de contacto</dt>
-              <dd className="mt-1 break-all font-semibold">{client.email || 'Sin registrar'}</dd>
-            </div>
-          </dl>
-          <div className="mt-5 rounded-card bg-sand p-4 text-sm">
-            <p className="text-xs font-semibold text-stone">Preferencias para la atención</p>
-            <p className="mt-1.5 whitespace-pre-wrap">
-              {client.preferences || 'Aún no registraste preferencias para tus atenciones.'}
-            </p>
-          </div>
+          )}
         </section>
       )}
 
@@ -525,8 +528,12 @@ export function MyProfilePage() {
 
       {section === 'historial' && (
         <section className="mt-6">
-          <Feedback loading={history.loading} error={history.error} onRetry={history.reload} />
-          {!history.loading && !history.error && !visits.length && (
+          <Feedback
+            loading={appointmentsQuery.loading}
+            error={appointmentsQuery.error}
+            onRetry={appointmentsQuery.reload}
+          />
+          {!appointmentsQuery.loading && !appointmentsQuery.error && !visits.length && (
             <p className={`api-panel text-sm text-stone ${theme.accentBorder}`}>
               Aquí aparecerán los servicios recibidos cuando completes tu primera atención.
             </p>
@@ -556,18 +563,122 @@ export function MyProfilePage() {
           </div>
         </section>
       )}
+    </main>
+  )
+}
 
-      {editing && client && (
-        <ProfileEditor
-          initial={client}
-          onClose={() => setEditing(false)}
-          onSaved={() => {
-            setEditing(false)
-            profile.reload()
-            setNotice('Tus datos se guardaron correctamente.')
-          }}
+export function MyProfilePage() {
+  const profile = useApi<ProfileDto>('/mi-perfil')
+  const loyalty = useApi<LoyaltyDto>('/mi-perfil/fidelizacion')
+  const [editing, setEditing] = useState(false)
+  const [notice, setNotice] = useState('')
+  const client = profile.data ? profileClient(profile.data) : null
+
+  const rawCode = loyalty.data?.nivel.codigo
+  const tierCode: TierCode =
+    rawCode === 'vip' || rawCode === 'golden' || rawCode === 'glow' ? rawCode : 'glow'
+  const theme = tierThemes[tierCode]
+  const initialLetter = (client?.name || profile.data?.correo || 'M').trim().charAt(0).toUpperCase()
+  const discountValue = Number(loyalty.data?.nivel.porcentaje_descuento ?? 0)
+
+  return (
+    <main id="contenido" className="client-container py-10 sm:py-14">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-display text-3xl sm:text-4xl">Mi perfil</h1>
+          {client && (
+            <button type="button" className="api-primary" onClick={() => setEditing(true)}>
+              Editar mis datos
+            </button>
+          )}
+        </div>
+        <Feedback
+          loading={profile.loading}
+          error={profile.error}
+          onRetry={profile.reload}
+          notice={notice}
         />
-      )}
+
+        {client && (
+          <>
+            <section
+              aria-label="Resumen de cuenta y nivel"
+              className={`rounded-[24px] border p-6 shadow-card sm:p-7 ${theme.card}`}
+            >
+              <div className="flex flex-wrap items-center gap-4">
+                <div
+                  aria-hidden="true"
+                  className={`grid size-14 shrink-0 place-items-center rounded-full font-display text-2xl font-semibold sm:size-16 ${theme.avatar}`}
+                >
+                  {initialLetter}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {loyalty.data && (
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide uppercase ${theme.badge}`}
+                      >
+                        <TierIcon code={tierCode} />
+                        Nivel {loyalty.data.nivel.nombre}
+                      </span>
+                    )}
+                    {loyalty.data && (
+                      <span
+                        className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${theme.discount}`}
+                      >
+                        {discountValue > 0
+                          ? `${formatPercent(loyalty.data.nivel.porcentaje_descuento)}% de descuento`
+                          : 'Beneficio inicial'}
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="mt-2 truncate font-display text-2xl sm:text-3xl">{client.name}</h2>
+                </div>
+              </div>
+            </section>
+
+            <section className={`api-panel mt-6 ${theme.accentBorder}`}>
+              <h2 className="font-display text-2xl">Mis datos personales</h2>
+              <dl className="mt-6 grid gap-5 text-sm sm:grid-cols-2">
+                <div className="rounded-card bg-ivory p-4">
+                  <dt className="text-xs font-medium text-stone">DNI</dt>
+                  <dd className="mt-1 font-semibold">{client.dni || 'Sin registrar'}</dd>
+                </div>
+                <div className="rounded-card bg-ivory p-4">
+                  <dt className="text-xs font-medium text-stone">Correo de acceso</dt>
+                  <dd className="mt-1 break-all font-semibold">{profile.data?.correo}</dd>
+                </div>
+                <div className="rounded-card bg-ivory p-4">
+                  <dt className="text-xs font-medium text-stone">Teléfono</dt>
+                  <dd className="mt-1 font-semibold">{client.phone || 'Sin registrar'}</dd>
+                </div>
+                <div className="rounded-card bg-ivory p-4">
+                  <dt className="text-xs font-medium text-stone">Correo de contacto</dt>
+                  <dd className="mt-1 break-all font-semibold">{client.email || 'Sin registrar'}</dd>
+                </div>
+              </dl>
+              <div className="mt-5 rounded-card bg-sand p-4 text-sm">
+                <p className="text-xs font-semibold text-stone">Preferencias para la atención</p>
+                <p className="mt-1.5 whitespace-pre-wrap">
+                  {client.preferences || 'Aún no registraste preferencias para tus atenciones.'}
+                </p>
+              </div>
+            </section>
+          </>
+        )}
+
+        {editing && client && (
+          <ProfileEditor
+            initial={client}
+            onClose={() => setEditing(false)}
+            onSaved={() => {
+              setEditing(false)
+              profile.reload()
+              setNotice('Tus datos se guardaron correctamente.')
+            }}
+          />
+        )}
+      </div>
     </main>
   )
 }

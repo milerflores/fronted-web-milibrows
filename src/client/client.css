@@ -245,14 +245,6 @@ input {
   background: var(--color-white);
   color: var(--color-graphite);
 }
-#mobile-menu a,
-#mobile-menu button {
-  font-size: 18px;
-}
-#mobile-menu a:hover,
-#mobile-menu a[aria-current="page"] {
-  color: var(--color-caramel-dark);
-}
 .client-menu-button {
   display: flex;
   width: 42px;

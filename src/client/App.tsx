@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApi } from "../shared/api/useApi";
 import type { PublicStylistDto, ServiceDto } from "../shared/api/types";
 import { mapPublicStylist, mapService } from "../shared/agenda/agendaService";
 import { signOut } from "../shared/agenda/authService";
+import type { Session } from "../shared/agenda/authService";
 import { useAuth } from "../shared/agenda/useAuth";
 import { appUrl } from "../shared/appUrls";
 import { Feedback } from "../shared/components/Forms";
@@ -11,13 +12,120 @@ import { HomePage } from "./pages/HomePage";
 import { BookingPage } from "./pages/BookingPage";
 import { ClientAccessPage } from "./pages/ClientAccessPage";
 import { MyAppointmentsPage } from "./pages/MyAppointmentsPage";
-import { MyProfilePage } from "./pages/MyProfilePage";
+import { MyHomePage, MyProfilePage } from "./pages/MyProfilePage";
 import logo from "../assets/images/logo/logo.png";
 
 function readRoute() {
   if (window.location.pathname.includes("restablecer-contrasena"))
     return "recuperar";
   return window.location.hash.slice(1) || "inicio";
+}
+
+function ClientUserMenu({
+  session,
+  isClient,
+  activePage,
+  loggingOut,
+  onLogout,
+}: {
+  session: Session;
+  isClient: boolean;
+  activePage: string;
+  loggingOut: boolean;
+  onLogout: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const firstName = session.name.trim().split(/\s+/)[0] || session.name;
+  const initial = firstName.charAt(0).toUpperCase();
+
+  useEffect(() => {
+    if (!open) return;
+    function handleOutside(event: MouseEvent) {
+      if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-full border border-line bg-white/90 py-1 pl-1.5 pr-3 text-sm font-semibold text-graphite transition hover:border-gold/70 hover:bg-white focus-visible:outline-2 focus-visible:outline-gold"
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-champagne text-xs font-bold text-graphite"
+        >
+          {initial}
+        </span>
+        <span className="whitespace-nowrap">{firstName}</span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className={`size-3.5 text-stone transition-transform ${open ? "rotate-180" : ""}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M4 6l4 4 4-4" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 z-30 mt-2 w-64 rounded-2xl border border-line bg-white p-2 text-graphite shadow-[0_16px_40px_rgb(26_26_26/12%)]"
+        >
+          <div className="border-b border-line px-3 py-2.5">
+            <p className="truncate text-sm font-semibold text-graphite">
+              {session.name}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-stone">
+              {session.accessEmail}
+            </p>
+          </div>
+          <div className="space-y-1.5 pt-1.5">
+            {isClient && (
+              <a
+                href="#mi-perfil"
+                role="menuitem"
+                aria-current={activePage === "mi-perfil" ? "page" : undefined}
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold text-graphite no-underline transition hover:bg-sand focus-visible:outline-2 focus-visible:outline-gold"
+              >
+                <span>Mi perfil</span>
+              </a>
+            )}
+            <button
+              type="button"
+              role="menuitem"
+              disabled={loggingOut}
+              onClick={() => {
+                setOpen(false);
+                onLogout();
+              }}
+              className="flex w-full cursor-pointer items-center justify-between rounded-xl bg-champagne px-3 py-2 text-left text-sm font-semibold text-black transition hover:bg-[#EAD58E] focus-visible:outline-2 focus-visible:outline-gold disabled:cursor-wait disabled:opacity-55"
+            >
+              <span>{loggingOut ? "Cerrando sesión…" : "Cerrar sesión"}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function App() {
@@ -30,13 +138,15 @@ function App() {
     () => readRoute().split("/")[1],
   );
   const [bookingKey, setBookingKey] = useState(0);
-  const [returnTo, setReturnTo] = useState("mi-perfil");
+  const [returnTo, setReturnTo] = useState("mi-inicio");
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const page = route.split("/")[0].split("?")[0];
   const home = ["inicio", "servicios", "estilistas"].includes(page);
   const client = session?.role === "cliente";
   const standaloneAuth = !session && ["login", "registro", "recuperar"].includes(page);
+  const portalLayout = client && !standaloneAuth;
 
   useEffect(() => {
     const update = () => {
@@ -46,8 +156,9 @@ function App() {
       if (next.startsWith("reservar/")) setBookingService(next.split("/")[1]);
       if (["servicios", "estilistas"].includes(next))
         requestAnimationFrame(() =>
-          document.getElementById(next)?.scrollIntoView(),
+          document.getElementById(next)?.scrollIntoView({ behavior: "smooth" }),
         );
+      else if (scrollRef.current) scrollRef.current.scrollTo({ top: 0 });
       else window.scrollTo({ top: 0 });
     };
     window.addEventListener("hashchange", update);
@@ -75,163 +186,38 @@ function App() {
     setReturnTo("reservar");
     window.location.hash = "login";
   }
-  const navigation = [
-    { href: "#inicio", label: "Inicio" },
-    { href: "#servicios", label: "Servicios" },
-    { href: "#reservar", label: "Reservar cita" },
+  const clientNav = [
+    { href: "#mi-inicio", id: "mi-inicio", label: "Mi inicio" },
+    { href: "#mis-citas", id: "mis-citas", label: "Mis citas" },
+    { href: "#reservar", id: "reservar", label: "Reservar cita" },
+    { href: "#servicios", id: "servicios", label: "Servicios" },
   ];
+  const guestNav = [
+    { href: "#servicios", id: "servicios", label: "Servicios" },
+    { href: "#reservar", id: "reservar", label: "Reservar cita" },
+  ];
+  const navPillClass = (active: boolean) =>
+    `inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap no-underline transition focus-visible:outline-2 focus-visible:outline-gold ${
+      active
+        ? "bg-champagne text-black"
+        : "text-graphite/80 hover:bg-white/75 hover:text-black"
+    }`;
 
-  return (
-    <div
-      className={`client-shell flex min-h-screen flex-col bg-ivory font-sans text-graphite ${home ? "client-shell--home" : ""}`}
-    >
-      {!standaloneAuth && (
-        <header
-          className={`client-header ${home ? "client-header--home absolute inset-x-0 top-0 z-20" : "relative z-20 border-b border-line bg-ivory"}`}
-        >
-        <div className="client-container flex min-h-[88px] items-center justify-between gap-5 py-4">
-          <a
-            href="#inicio"
-            aria-label="MiliBrows Studio, inicio"
-            className="inline-flex shrink-0 items-center"
-          >
-            <img
-              src={logo}
-              alt="MiliBrows Studio"
-              className="w-[150px] sm:w-[175px]"
-            />
-          </a>
-          <nav
-            aria-label="Navegación principal"
-            className="hidden items-center gap-7 lg:flex"
-          >
-            {navigation.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                aria-current={page === item.href.slice(1) ? "page" : undefined}
-                className="client-nav-link"
-              >
-                {item.label}
-              </a>
-            ))}
-            {client && (
-              <>
-                <a
-                  className="client-nav-link"
-                  href="#mis-citas"
-                  aria-current={page === "mis-citas" ? "page" : undefined}
-                >
-                  Mis citas
-                </a>
-                <a
-                  className="client-nav-link"
-                  href="#mi-perfil"
-                  aria-current={page === "mi-perfil" ? "page" : undefined}
-                >
-                  Mi perfil y beneficios
-                </a>
-              </>
-            )}
-            {session && !client && (
-              <a href={appUrl("admin", "#agenda")} className="client-nav-link">
-                Panel del personal
-              </a>
-            )}
-            {session ? (
-              <button
-                className="client-header-action"
-                disabled={loggingOut}
-                onClick={() => {
-                  void logout();
-                }}
-              >
-                {loggingOut ? "Cerrando…" : "Cerrar sesión"}
-              </button>
-            ) : (
-              <a
-                href="#login"
-                className="client-header-action"
-                onClick={() => setReturnTo("mi-perfil")}
-              >
-                Iniciar sesión
-              </a>
-            )}
-          </nav>
-          <button
-            className="client-header-action rounded-full border border-current/30 px-4 py-2 lg:hidden"
-            type="button"
-            aria-controls="mobile-menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? "Cerrar" : "Menú"}
-          </button>
-        </div>
-        {menuOpen && (
-          <nav
-            id="mobile-menu"
-            aria-label="Navegación móvil"
-            className="flex flex-col gap-4 border-t border-line bg-ivory p-6 text-base text-graphite shadow-card lg:hidden"
-          >
-            {navigation.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                aria-current={page === item.href.slice(1) ? "page" : undefined}
-              >
-                {item.label}
-              </a>
-            ))}
-            {client && (
-              <>
-                <a
-                  href="#mis-citas"
-                  aria-current={page === "mis-citas" ? "page" : undefined}
-                >
-                  Mis citas
-                </a>
-                <a
-                  href="#mi-perfil"
-                  aria-current={page === "mi-perfil" ? "page" : undefined}
-                >
-                  Mi perfil y beneficios
-                </a>
-              </>
-            )}
-            {session && !client && (
-              <a href={appUrl("admin", "#agenda")}>Panel del personal</a>
-            )}
-            {session ? (
-              <button
-                type="button"
-                disabled={loggingOut}
-                className="text-left font-semibold"
-                onClick={() => {
-                  void logout();
-                }}
-              >
-                Cerrar sesión
-              </button>
-            ) : (
-              <a href="#login" className="font-semibold">
-                Iniciar sesión
-              </a>
-            )}
-          </nav>
-        )}
-      </header>
-      )}
-      <div className={`flex flex-1 flex-col ${standaloneAuth ? 'justify-center' : ''}`}>
+  const bodyContent = (
+    <>
+      <div className={`flex flex-1 flex-col ${standaloneAuth ? "justify-center" : ""}`}>
         <div
           className={
-            home ? "absolute top-28 z-10 w-full px-5" : "client-container"
+            !portalLayout && home
+              ? "absolute top-28 z-10 w-full px-5"
+              : "client-container"
           }
         >
           <Feedback error={logoutError || (!home ? authError : "")} />
         </div>
         {home && (
           <HomePage
+            key={portalLayout ? "portal" : "public"}
             services={catalog.data?.map(mapService) ?? null}
             stylists={team.data?.map(mapPublicStylist) ?? null}
             loading={catalog.loading}
@@ -270,6 +256,7 @@ function App() {
         )}
         {(page === "login" ||
           page === "registro" ||
+          page === "mi-inicio" ||
           page === "mis-citas" ||
           page === "mi-perfil") &&
           loading && (
@@ -277,7 +264,7 @@ function App() {
               <Feedback loading />
             </div>
           )}
-        {(page === "mis-citas" || page === "mi-perfil") &&
+        {(page === "mi-inicio" || page === "mis-citas" || page === "mi-perfil") &&
           !loading &&
           !session && (
             <main className="client-container py-16">
@@ -319,16 +306,17 @@ function App() {
                 Puedes consultar tus citas o revisar tus beneficios acumulados.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <a href="#mi-perfil" className="api-primary">
-                  Ir a mi perfil
+                <a href="#mi-inicio" className="api-primary">
+                  Ir a mi inicio
                 </a>
-                <a href="#mis-citas" className="api-secondary">
-                  Ver mis citas
+                <a href="#mi-perfil" className="api-secondary">
+                  Ver mi perfil
                 </a>
               </div>
             </section>
           </main>
         )}
+        {page === "mi-inicio" && client && <MyHomePage key={session.id} />}
         {page === "mis-citas" && client && (
           <MyAppointmentsPage
             key={`${session.id}/${route.split("/")[1] ?? ""}`}
@@ -344,6 +332,7 @@ function App() {
           "login",
           "registro",
           "recuperar",
+          "mi-inicio",
           "mis-citas",
           "mi-perfil",
         ].includes(page) && (
@@ -377,7 +366,7 @@ function App() {
               aria-label="Pie de página"
               className="flex flex-col items-start gap-3 text-sm"
             >
-              {navigation.map((item) => (
+              {guestNav.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
@@ -399,6 +388,215 @@ function App() {
           </div>
         </footer>
       )}
+    </>
+  );
+
+  if (portalLayout && session) {
+    return (
+      <div className="client-shell flex h-dvh flex-col overflow-hidden bg-ivory font-sans text-graphite">
+        <header className="relative z-30 shrink-0 border-b border-line bg-sand shadow-[0_2px_12px_rgb(26_26_26/4%)]">
+          <div className="client-container flex items-center justify-between gap-5 py-3.5">
+            <a
+              href="#mi-inicio"
+              aria-label="MiliBrows Studio, inicio"
+              className="inline-flex shrink-0 items-center"
+            >
+              <img
+                src={logo}
+                alt="MiliBrows Studio"
+                className="w-[135px] sm:w-[145px]"
+              />
+            </a>
+            <nav
+              aria-label="Navegación principal"
+              className="hidden min-w-0 flex-1 items-center justify-center gap-1.5 lg:flex"
+            >
+              {clientNav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  aria-current={page === item.id ? "page" : undefined}
+                  className={navPillClass(page === item.id)}
+                >
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+            <div className="flex shrink-0 items-center gap-2.5">
+              <ClientUserMenu
+                session={session}
+                isClient
+                activePage={page}
+                loggingOut={loggingOut}
+                onLogout={() => {
+                  void logout();
+                }}
+              />
+              <button
+                className="inline-flex min-h-[38px] cursor-pointer items-center justify-center rounded-full border border-line bg-white/90 px-4 py-1.5 text-sm font-semibold text-graphite transition hover:border-gold/70 hover:bg-white lg:hidden"
+                type="button"
+                aria-controls="mobile-menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(!menuOpen)}
+              >
+                {menuOpen ? "Cerrar" : "Menú"}
+              </button>
+            </div>
+          </div>
+          {menuOpen && (
+            <nav
+              id="mobile-menu"
+              aria-label="Navegación móvil"
+              className="flex flex-col gap-2 border-t border-line bg-sand px-5 py-4 text-sm text-graphite shadow-card lg:hidden"
+            >
+              {clientNav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  aria-current={page === item.id ? "page" : undefined}
+                  className={`rounded-xl px-3.5 py-2.5 font-semibold no-underline transition ${
+                    page === item.id
+                      ? "bg-champagne text-black"
+                      : "text-graphite hover:bg-white/75"
+                  }`}
+                >
+                  {item.label}
+                </a>
+              ))}
+              <a
+                href="#mi-perfil"
+                aria-current={page === "mi-perfil" ? "page" : undefined}
+                className={`rounded-xl px-3.5 py-2.5 font-semibold no-underline transition ${
+                  page === "mi-perfil"
+                    ? "bg-champagne text-black"
+                    : "text-graphite hover:bg-white/75"
+                }`}
+              >
+                Mi perfil
+              </a>
+            </nav>
+          )}
+        </header>
+        <div
+          ref={scrollRef}
+          id="client-scroll"
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
+          <div className="flex min-h-full flex-col">{bodyContent}</div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`client-shell flex min-h-screen flex-col bg-ivory font-sans text-graphite ${home ? "client-shell--home" : ""}`}
+    >
+      {!standaloneAuth && (
+        <header
+          className={`client-header ${home ? "client-header--home absolute inset-x-0 top-0 z-20" : "relative z-20 border-b border-line bg-ivory"}`}
+        >
+          <div className="client-container flex min-h-[88px] items-center justify-between gap-5 py-4">
+            <a
+              href="#inicio"
+              aria-label="MiliBrows Studio, inicio"
+              className="inline-flex shrink-0 items-center"
+            >
+              <img
+                src={logo}
+                alt="MiliBrows Studio"
+                className="w-[150px] sm:w-[175px]"
+              />
+            </a>
+            <nav
+              aria-label="Navegación principal"
+              className="hidden items-center gap-7 lg:flex"
+            >
+              {guestNav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  aria-current={page === item.id ? "page" : undefined}
+                  className="client-nav-link"
+                >
+                  {item.label}
+                </a>
+              ))}
+              {session && (
+                <a href={appUrl("admin", "#agenda")} className="client-nav-link">
+                  Panel del personal
+                </a>
+              )}
+              {session ? (
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  className="client-header-action"
+                  onClick={() => {
+                    void logout();
+                  }}
+                >
+                  {loggingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+                </button>
+              ) : (
+                <a
+                  href="#login"
+                  className="client-header-action"
+                  onClick={() => setReturnTo("mi-inicio")}
+                >
+                  Iniciar sesión
+                </a>
+              )}
+            </nav>
+            <button
+              className="client-header-action rounded-full border border-current/30 px-4 py-2 lg:hidden"
+              type="button"
+              aria-controls="mobile-menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(!menuOpen)}
+            >
+              {menuOpen ? "Cerrar" : "Menú"}
+            </button>
+          </div>
+          {menuOpen && (
+            <nav
+              id="mobile-menu"
+              aria-label="Navegación móvil"
+              className="flex flex-col gap-4 border-t border-line bg-ivory p-6 text-base text-graphite shadow-card lg:hidden"
+            >
+              {guestNav.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  aria-current={page === item.id ? "page" : undefined}
+                >
+                  {item.label}
+                </a>
+              ))}
+              {session && (
+                <a href={appUrl("admin", "#agenda")}>Panel del personal</a>
+              )}
+              {session ? (
+                <button
+                  type="button"
+                  disabled={loggingOut}
+                  className="text-left font-semibold"
+                  onClick={() => {
+                    void logout();
+                  }}
+                >
+                  Cerrar sesión
+                </button>
+              ) : (
+                <a href="#login" className="font-semibold">
+                  Iniciar sesión
+                </a>
+              )}
+            </nav>
+          )}
+        </header>
+      )}
+      {bodyContent}
     </div>
   );
 }

@@ -33,10 +33,12 @@ export function HomePage({
   const [showTop, setShowTop] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setShowTop(window.scrollY > 420)
+    const scroller = document.getElementById('client-scroll')
+    const target: EventTarget = scroller ?? window
+    const onScroll = () => setShowTop((scroller ? scroller.scrollTop : window.scrollY) > 420)
     onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    target.addEventListener('scroll', onScroll, { passive: true })
+    return () => target.removeEventListener('scroll', onScroll)
   }, [])
 
   return (
@@ -155,19 +157,14 @@ export function HomePage({
         aria-labelledby="team-title"
       >
         <div className="client-container">
-          <div className="mb-12 flex flex-wrap items-end justify-between gap-8">
-            <div className="max-w-[720px]">
-              <h2 id="team-title" className="client-section-heading">
-                Nuestro equipo
-              </h2>
-              <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-white/85 sm:text-lg">
-                Conoce a las estilistas que te acompañarán en cada atención y los servicios en los
-                que se especializan.
-              </p>
-            </div>
-            <a href="#reservar" className="client-primary shrink-0">
-              Elegir mi atención
-            </a>
+          <div className="mb-12 max-w-[720px]">
+            <h2 id="team-title" className="client-section-heading">
+              Nuestro equipo
+            </h2>
+            <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-white/85 sm:text-lg">
+              Conoce a las estilistas que te acompañarán en cada atención y los servicios en los
+              que se especializan.
+            </p>
           </div>
           <CatalogState loading={teamLoading} error={teamError} onRetry={onRetryTeam} />
           {!teamLoading &&
@@ -218,7 +215,11 @@ export function HomePage({
           type="button"
           aria-label="Volver arriba"
           title="Volver arriba"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          onClick={() => {
+            const scroller = document.getElementById('client-scroll')
+            if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' })
+            else window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
           className="fixed right-5 bottom-5 z-30 grid size-12 cursor-pointer place-items-center rounded-full bg-champagne text-black shadow-[0_10px_28px_rgb(26_26_26/25%)] transition hover:-translate-y-0.5 hover:bg-[#EAD58E] focus-visible:outline-2 focus-visible:outline-gold sm:right-8 sm:bottom-8"
         >
           <svg
