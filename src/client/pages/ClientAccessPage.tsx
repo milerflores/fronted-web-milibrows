@@ -142,9 +142,36 @@ export function ClientAccessPage({
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
-              <p className="text-sm text-stone">
-                Usa al menos 10 caracteres con mayúsculas, minúsculas y números.
-              </p>
+              <ul
+                aria-label="Requisitos de contraseña"
+                className="grid grid-cols-2 gap-2 rounded-xl bg-sand/70 p-3.5 text-xs"
+              >
+                {[
+                  ['Mínimo 10 caracteres', password.length >= 10],
+                  ['Una mayúscula (A–Z)', /[A-Z]/.test(password)],
+                  ['Una minúscula (a–z)', /[a-z]/.test(password)],
+                  ['Un número (0–9)', /\d/.test(password)],
+                ].map(([label, ok]) => (
+                  <li
+                    key={label as string}
+                    className={`flex items-center gap-1.5 font-medium transition-colors ${
+                      ok ? 'text-status-active-text' : 'text-stone'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-bold ${
+                        ok
+                          ? 'bg-status-active-bg text-status-active-dot'
+                          : 'border border-line bg-white text-stone/60'
+                      }`}
+                    >
+                      {ok ? '✓' : '·'}
+                    </span>
+                    <span>{label}</span>
+                  </li>
+                ))}
+              </ul>
               <Field
                 label="Confirmar contraseña"
                 type="password"
@@ -153,6 +180,17 @@ export function ClientAccessPage({
                 value={confirmation}
                 onChange={(event) => setConfirmation(event.target.value)}
               />
+              {confirmation.length > 0 && (
+                <p
+                  className={`text-xs font-semibold ${
+                    password === confirmation ? 'text-status-active-text' : 'text-caramel-dark'
+                  }`}
+                >
+                  {password === confirmation
+                    ? '✓ Las contraseñas coinciden.'
+                    : 'Las contraseñas todavía no coinciden.'}
+                </p>
+              )}
             </fieldset>
             <Feedback
               error={error}

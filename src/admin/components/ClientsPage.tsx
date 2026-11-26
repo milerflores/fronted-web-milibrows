@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getClientList } from '../../shared/agenda/agendaService'
 import type { AgendaData, Client, Actor } from '../../shared/agenda/types'
+import { EmptyState, Feedback } from '../../shared/components/Forms'
 import { Icon } from './Icon'
 
 interface ClientsPageProps {
@@ -70,14 +71,7 @@ export function ClientsPage({ actor, data, notice, onOpen, onEdit, onNew }: Clie
           Nuevo cliente
         </button>
       </div>
-      {notice && (
-        <p
-          role="status"
-          className="rounded-card bg-[#E9EEE3] p-4 text-sm text-sage-dark"
-        >
-          {notice}
-        </p>
-      )}
+      <Feedback notice={notice ?? ''} />
       <section aria-label="Listado de clientes" className="api-panel">
         <div className="pb-5">
           <label className="block text-sm font-semibold" htmlFor="clients-search">
@@ -93,67 +87,86 @@ export function ClientsPage({ actor, data, notice, onOpen, onEdit, onNew }: Clie
           </label>
         </div>
         {loading ? (
-          <p role="status" className="py-10 text-center text-sm text-stone">
-            Cargando clientes…
-          </p>
+          <Feedback loading />
         ) : error ? (
-          <div role="alert" className="py-10 text-center">
-            <p className="text-sm text-caramel-dark">{error}</p>
-            <button
-              type="button"
-              className="api-primary mt-4"
-              onClick={() => {
-                setLoading(true)
-                setRetryCount((count) => count + 1)
-              }}
-            >
-              Reintentar
-            </button>
-          </div>
+          <Feedback
+            error={error}
+            onRetry={() => {
+              setLoading(true)
+              setRetryCount((count) => count + 1)
+            }}
+          />
         ) : !clients.length ? (
-          <p role="status" className="py-10 text-center text-sm text-stone">
-            Todavía no hay clientes registrados.
-          </p>
+          <EmptyState
+            className="border-0 shadow-none"
+            title="Todavía no hay clientes registrados"
+            description="Registra el primer cliente para gestionar su historial, reservas y beneficios."
+            action={
+              <button type="button" className="api-primary" onClick={onNew}>
+                Nuevo cliente
+              </button>
+            }
+          />
         ) : !visible.length ? (
-          <p role="status" className="py-10 text-center text-sm text-stone">
-            No hay clientes con esa búsqueda.
-          </p>
+          <EmptyState
+            className="border-0 shadow-none"
+            title="Sin resultados para esa búsqueda"
+            description="Verifica el nombre, DNI o número de teléfono e intenta nuevamente."
+          />
         ) : (
           <div className="divide-y divide-line">
-            {visible.map((client) => (
-              <div
-                key={client.id}
-                className="flex flex-wrap items-center justify-between gap-4 py-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{client.name}</p>
-                  <p className="mt-1 text-sm text-stone">
-                    {client.phone || 'Sin teléfono'}
-                    {client.email && (
-                      <span className="block break-all sm:inline sm:before:mx-2 sm:before:content-['·']">
-                        {client.email}
-                      </span>
-                    )}
-                  </p>
+            {visible.map((client) => {
+              const initial = (client.name.trim().charAt(0) || '?').toUpperCase()
+              return (
+                <div
+                  key={client.id}
+                  className="-mx-3 flex flex-wrap items-center justify-between gap-4 rounded-xl px-3 py-4 transition hover:bg-sand/45"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                    <span
+                      aria-hidden="true"
+                      className="grid size-10 shrink-0 place-items-center rounded-full bg-champagne/80 font-display text-sm font-bold text-black"
+                    >
+                      {initial}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate font-semibold text-graphite">{client.name}</p>
+                        {client.dni && (
+                          <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-medium text-stone">
+                            DNI {client.dni}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm text-stone">
+                        {client.phone || 'Sin teléfono'}
+                        {client.email && (
+                          <span className="block break-all sm:inline sm:before:mx-2 sm:before:content-['·']">
+                            {client.email}
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="api-secondary"
+                      onClick={() => onOpen(client)}
+                    >
+                      Ver ficha
+                    </button>
+                    <button
+                      type="button"
+                      className="api-secondary"
+                      onClick={() => onEdit(client)}
+                    >
+                      Editar
+                    </button>
+                  </div>
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  <button
-                    type="button"
-                    className="api-secondary"
-                    onClick={() => onOpen(client)}
-                  >
-                    Ver ficha
-                  </button>
-                  <button
-                    type="button"
-                    className="api-secondary"
-                    onClick={() => onEdit(client)}
-                  >
-                    Editar
-                  </button>
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </section>

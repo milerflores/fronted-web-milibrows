@@ -21,7 +21,7 @@ import type {
   AppointmentService,
   CreatedAppointment,
 } from '../../shared/agenda/types'
-import { endTime } from '../../shared/agenda/dates'
+import { endTime, formatHumanDate } from '../../shared/agenda/dates'
 import { Feedback, Field, Modal, ServiceResults } from '../../shared/components/Forms'
 import { RegisterPaymentModal } from './PaymentsPage'
 import { StatusBadge } from './StatusBadge'
@@ -278,14 +278,15 @@ export function AppointmentDialog({
     <Modal title={client?.name ?? `Cita ${appointment.id}`} onClose={onClose}>
       <div className="flex flex-wrap items-center gap-4">
         <StatusBadge status={appointment.status} />
-        <p className="text-sm text-stone">Cita {appointment.id}</p>
+        <p className="text-sm text-stone">Cita #{appointment.id}</p>
       </div>
       <Feedback notice={notice ?? ''} error={actionError} />
       <dl className="my-6 grid gap-5 rounded-card bg-sand p-5 text-sm sm:grid-cols-2">
         <div>
           <dt className="text-stone">Fecha y horario</dt>
           <dd className="mt-2 font-semibold">
-            {appointment.date} · {appointment.startTime}–{endTime(appointment.startTime, duration)}
+            {formatHumanDate(appointment.date, { includeYear: true })} · {appointment.startTime}–
+            {endTime(appointment.startTime, duration)}
           </dd>
         </div>
         <div>

@@ -80,29 +80,129 @@ export function Feedback({
   loading?: boolean
   onRetry?: () => void
 }) {
+  const [dismissedNotice, setDismissedNotice] = useState('')
+  const showNotice = Boolean(notice) && notice !== dismissedNotice
+
   return (
     <>
       {loading && (
-        <p role="status" className="py-6 text-sm text-stone">
-          Cargando…
-        </p>
+        <div
+          role="status"
+          aria-label="Cargando contenido"
+          className="my-4 space-y-3 rounded-[16px] border border-line bg-white/80 p-5"
+        >
+          <span className="sr-only">Cargando…</span>
+          <div className="h-3.5 w-1/3 animate-pulse rounded-full bg-sand" />
+          <div className="h-3 w-4/5 animate-pulse rounded-full bg-sand/85" />
+          <div className="h-3 w-3/5 animate-pulse rounded-full bg-sand/70" />
+        </div>
       )}
       {error && (
-        <div role="alert" className="my-4 rounded-card bg-[#FAF0EA] p-4 text-sm text-caramel-dark">
-          {error}
+        <div
+          role="alert"
+          className="my-4 flex flex-wrap items-center justify-between gap-3 rounded-card border border-caramel/25 bg-[#FAF0EA] px-4 py-3.5 text-sm text-caramel-dark"
+        >
+          <div className="flex items-start gap-2.5">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="mt-0.5 size-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="10" cy="10" r="8" />
+              <path d="M10 6v4.5" />
+              <circle cx="10" cy="13.8" r="0.6" fill="currentColor" />
+            </svg>
+            <span>{error}</span>
+          </div>
           {onRetry && (
-            <button type="button" onClick={onRetry} className="ml-3 font-semibold underline">
+            <button
+              type="button"
+              onClick={onRetry}
+              className="cursor-pointer rounded-full border border-caramel/30 bg-white/80 px-3 py-1 text-xs font-semibold text-caramel-dark transition hover:bg-white"
+            >
               Reintentar
             </button>
           )}
         </div>
       )}
-      {notice && (
-        <p role="status" className="my-4 rounded-card bg-[#E9EEE3] p-4 text-sm text-sage-dark">
-          {notice}
-        </p>
+      {showNotice && (
+        <div
+          role="status"
+          className="my-4 flex items-center justify-between gap-3 rounded-card border border-sage/25 bg-[#E9EEE3] px-4 py-3.5 text-sm text-sage-dark"
+        >
+          <div className="flex items-center gap-2.5">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="size-4 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="10" cy="10" r="8" />
+              <path d="M6.8 10.2l2.1 2.1 4.4-4.4" />
+            </svg>
+            <span>{notice}</span>
+          </div>
+          <button
+            type="button"
+            aria-label="Cerrar aviso"
+            onClick={() => setDismissedNotice(notice ?? '')}
+            className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full text-sage-dark/80 transition hover:bg-sage/15 hover:text-sage-dark"
+          >
+            ×
+          </button>
+        </div>
       )}
     </>
+  )
+}
+
+export function EmptyState({
+  title,
+  description,
+  action,
+  className = '',
+}: {
+  title: string
+  description?: string
+  action?: ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      className={`api-panel flex flex-col items-center justify-center py-12 text-center ${className}`}
+    >
+      <div
+        aria-hidden="true"
+        className="mb-4 grid size-12 place-items-center rounded-full bg-sand text-stone"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="size-6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="5" width="18" height="16" rx="2.5" />
+          <path d="M16 3v4M8 3v4M3 10h18" />
+        </svg>
+      </div>
+      <h3 className="font-display text-lg font-semibold text-graphite">{title}</h3>
+      {description && (
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-stone">{description}</p>
+      )}
+      {action && <div className="mt-5">{action}</div>}
+    </div>
   )
 }
 export function Modal({

@@ -6,6 +6,19 @@ import type { ScheduleDto, StudioConfigDto } from '../../shared/api/types'
 import { Feedback, Field } from '../../shared/components/Forms'
 import { ScheduleEditor } from './ScheduleEditor'
 
+function formatMinutesEquivalent(raw: string): string {
+  const total = Number(raw)
+  if (!Number.isFinite(total) || total <= 0) return ''
+  const days = Math.floor(total / 1440)
+  const hours = Math.floor((total % 1440) / 60)
+  const mins = total % 60
+  const parts: string[] = []
+  if (days) parts.push(`${days} ${days === 1 ? 'día' : 'días'}`)
+  if (hours) parts.push(`${hours} h`)
+  if (mins) parts.push(`${mins} min`)
+  return parts.join(' ')
+}
+
 function StudioEditor({ initial }: { initial: StudioConfigDto }) {
   const [name, setName] = useState(initial.nombre_estudio)
   const [rate, setRate] = useState(initial.monto_por_punto)
@@ -69,16 +82,45 @@ function StudioEditor({ initial }: { initial: StudioConfigDto }) {
           <option value="correo">Correo electrónico</option>
         </select>
       </label>
-      <Field
-        label="Anticipación del recordatorio en minutos"
-        type="number"
-        min="1"
-        max="10080"
-        step="1"
-        required
-        value={minutes}
-        onChange={(event) => setMinutes(event.target.value)}
-      />
+      <div className="space-y-2.5">
+        <Field
+          label="Anticipación del recordatorio en minutos"
+          type="number"
+          min="1"
+          max="10080"
+          step="1"
+          required
+          value={minutes}
+          onChange={(event) => setMinutes(event.target.value)}
+        />
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {formatMinutesEquivalent(minutes) && (
+            <span className="font-semibold text-graphite">
+              Equivale a {formatMinutesEquivalent(minutes)}
+            </span>
+          )}
+          <span className="text-stone">· Atajos:</span>
+          {[
+            ['2 h', '120'],
+            ['12 h', '720'],
+            ['24 h', '1440'],
+            ['48 h', '2880'],
+          ].map(([label, val]) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setMinutes(val)}
+              className={`cursor-pointer rounded-full px-2.5 py-1 font-semibold transition ${
+                minutes === val
+                  ? 'bg-champagne text-black'
+                  : 'border border-line bg-white text-stone hover:bg-sand hover:text-graphite'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <Feedback error={error} notice={notice} />
       <button className="api-primary" disabled={busy}>
         {busy ? 'Guardando…' : 'Guardar configuración'}

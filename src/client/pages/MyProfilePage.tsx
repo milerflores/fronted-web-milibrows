@@ -13,7 +13,8 @@ import {
   updateClientSelfProfile,
 } from '../../shared/agenda/agendaService'
 import { restoreSession } from '../../shared/agenda/authService'
-import { Feedback, Field, Modal, ServiceResults } from '../../shared/components/Forms'
+import { formatDateTimeLabel, formatHumanDate } from '../../shared/agenda/dates'
+import { EmptyState, Feedback, Field, Modal, ServiceResults } from '../../shared/components/Forms'
 import type { ClientInput } from '../../shared/agenda/types'
 
 const pointLabels: Record<string, string> = {
@@ -409,12 +410,16 @@ export function MyHomePage() {
             onRetry={appointmentsQuery.reload}
           />
           {!appointmentsQuery.loading && !appointmentsQuery.error && !upcoming.length && (
-            <div className={`api-panel ${theme.accentBorder}`}>
-              <p className="text-sm text-stone">No tienes citas próximas agendadas por el momento.</p>
-              <a href="#reservar" className="api-primary mt-5">
-                Reservar una cita
-              </a>
-            </div>
+            <EmptyState
+              className={theme.accentBorder}
+              title="No tienes citas próximas"
+              description="Reserva tu próxima atención y acumula puntos con cada visita."
+              action={
+                <a href="#reservar" className="api-primary">
+                  Reservar una cita
+                </a>
+              }
+            />
           )}
           {upcoming.length > 0 && (
             <div className="grid auto-rows-fr gap-5 md:grid-cols-2">
@@ -430,7 +435,7 @@ export function MyHomePage() {
                     <span className="text-xs text-stone">Cita #{item.id}</span>
                   </div>
                   <h3 className="mt-3 font-display text-2xl">
-                    {item.date} · {item.startTime}
+                    {formatDateTimeLabel(item.date, item.startTime)}
                   </h3>
                   <p className="mt-1.5 text-sm text-stone">Estilista: {item.stylistName}</p>
                   <p className="mt-3 text-sm leading-relaxed">
@@ -503,7 +508,7 @@ export function MyHomePage() {
                       Cita #{payment.id_cita} · {payment.metodo?.nombre ?? 'Pago'}
                     </p>
                     <p className="mt-1 text-stone">
-                      {payment.cita?.fecha ?? ''}
+                      {payment.cita?.fecha ? formatHumanDate(payment.cita.fecha, { includeYear: true }) : ''}
                       {payment.referencia_pago ? ` · Ref. ${payment.referencia_pago}` : ''}
                     </p>
                   </div>
@@ -534,9 +539,11 @@ export function MyHomePage() {
             onRetry={appointmentsQuery.reload}
           />
           {!appointmentsQuery.loading && !appointmentsQuery.error && !visits.length && (
-            <p className={`api-panel text-sm text-stone ${theme.accentBorder}`}>
-              Aquí aparecerán los servicios recibidos cuando completes tu primera atención.
-            </p>
+            <EmptyState
+              className={theme.accentBorder}
+              title="Aún no tienes atenciones completadas"
+              description="Aquí aparecerán los servicios recibidos cuando completes tu primera visita."
+            />
           )}
           <div className="grid auto-rows-fr gap-5 md:grid-cols-2">
             {visits.map((item) => (
@@ -545,7 +552,7 @@ export function MyHomePage() {
                 className={`api-panel flex h-full flex-col ${theme.accentBorder}`}
               >
                 <h3 className="font-display text-xl">
-                  {item.date} · {item.stylistName}
+                  {formatHumanDate(item.date, { includeYear: true })} · {item.stylistName}
                 </h3>
                 <ServiceResults
                   services={item.services.filter((service) => service.result === 'realizado')}

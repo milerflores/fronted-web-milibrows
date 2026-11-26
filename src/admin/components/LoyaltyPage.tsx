@@ -230,52 +230,86 @@ function LevelEditor({
           value={rate}
           onChange={(event) => setRate(event.target.value)}
         />
-        {levels.map((level, index) => (
-          <section key={level.codigo} className="rounded-card border border-line p-5">
-            <h3 className="mb-4 font-display text-xl">{level.nombre}</h3>
-            <div className="grid gap-5 sm:grid-cols-3">
-              <Field
-                label="Nombre visible"
-                required
-                maxLength={255}
-                value={level.nombre}
-                onChange={(event) => change(index, { nombre: event.target.value })}
-              />
-              <Field
-                label="Puntos mínimos"
-                type="number"
-                min={level.codigo === 'glow' ? '0' : level.activo ? '1' : '0'}
-                max="1000000000"
-                step="1"
-                disabled={level.codigo === 'glow'}
-                required
-                value={String(level.puntos_minimos)}
-                onChange={(event) =>
-                  change(index, { puntos_minimos: Number(event.target.value || 0) })
-                }
-              />
-              <Field
-                label="Descuento (%)"
-                type="number"
-                min="0"
-                max="100"
-                step="0.01"
-                required
-                value={level.porcentaje_descuento}
-                onChange={(event) => change(index, { porcentaje_descuento: event.target.value })}
-              />
-            </div>
-            <label className="mt-4 flex items-center gap-3 text-sm">
-              <input
-                type="checkbox"
-                disabled={level.codigo === 'glow'}
-                checked={level.activo}
-                onChange={(event) => change(index, { activo: event.target.checked })}
-              />
-              Nivel activo
-            </label>
-          </section>
-        ))}
+        {levels.map((level, index) => {
+          const previewStyle =
+            level.codigo === 'vip'
+              ? 'bg-gradient-to-r from-black to-[#342B1D] text-champagne'
+              : level.codigo === 'golden'
+                ? 'bg-gradient-to-r from-[#B8925A] to-[#7C5A30] text-ivory'
+                : 'bg-gradient-to-r from-[#DCE3CE] to-[#F5E9C8] text-black'
+          return (
+            <section key={level.codigo} className="rounded-card border border-line p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tracking-wide uppercase ${previewStyle}`}
+                  >
+                    {level.nombre || level.codigo}
+                  </span>
+                  <span className="text-xs text-stone">
+                    {level.puntos_minimos} pts · {Number(level.porcentaje_descuento || 0)}% desc.
+                  </span>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                    level.activo
+                      ? 'bg-status-active-bg text-status-active-text'
+                      : 'bg-status-inactive-bg text-status-inactive-text'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-1.5 rounded-full ${
+                      level.activo ? 'bg-status-active-dot' : 'bg-status-inactive-dot'
+                    }`}
+                  />
+                  {level.activo ? 'Activo' : 'Inactivo'}
+                </span>
+              </div>
+              <div className="grid gap-5 sm:grid-cols-3">
+                <Field
+                  label="Nombre visible"
+                  required
+                  maxLength={255}
+                  value={level.nombre}
+                  onChange={(event) => change(index, { nombre: event.target.value })}
+                />
+                <Field
+                  label="Puntos mínimos"
+                  type="number"
+                  min={level.codigo === 'glow' ? '0' : level.activo ? '1' : '0'}
+                  max="1000000000"
+                  step="1"
+                  disabled={level.codigo === 'glow'}
+                  required
+                  value={String(level.puntos_minimos)}
+                  onChange={(event) =>
+                    change(index, { puntos_minimos: Number(event.target.value || 0) })
+                  }
+                />
+                <Field
+                  label="Descuento (%)"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  required
+                  value={level.porcentaje_descuento}
+                  onChange={(event) => change(index, { porcentaje_descuento: event.target.value })}
+                />
+              </div>
+              <label className="mt-4 flex items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  disabled={level.codigo === 'glow'}
+                  checked={level.activo}
+                  onChange={(event) => change(index, { activo: event.target.checked })}
+                />
+                Nivel activo
+              </label>
+            </section>
+          )
+        })}
       </fieldset>
       <Feedback error={error} notice={notice} />
       <button className="api-primary" disabled={busy}>
@@ -294,6 +328,9 @@ export function LoyaltyPage() {
   const [editing, setEditing] = useState<DiscountReasonDto | 'new' | null>(null)
   const [adjusting, setAdjusting] = useState(false)
   const [notice, setNotice] = useState('')
+  const clientNameMap = new Map(
+    (clients.data ?? []).map((item) => [item.id, item.persona.nombre_completo]),
+  )
   return (
     <main className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-5">
@@ -335,10 +372,25 @@ export function LoyaltyPage() {
         />
         <div className="mt-5 divide-y divide-line">
           {reasons.data?.map((reason) => (
-            <div key={reason.id} className="flex items-center justify-between gap-4 py-4 text-sm">
-              <span>
-                {reason.nombre} · {reason.activo ? 'Activo' : 'Inactivo'}
-              </span>
+            <div key={reason.id} className="flex flex-wrap items-center justify-between gap-4 py-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-semibold text-graphite">{reason.nombre}</span>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                    reason.activo
+                      ? 'bg-status-active-bg text-status-active-text'
+                      : 'bg-status-inactive-bg text-status-inactive-text'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-1.5 rounded-full ${
+                      reason.activo ? 'bg-status-active-dot' : 'bg-status-inactive-dot'
+                    }`}
+                  />
+                  {reason.activo ? 'Activo' : 'Inactivo'}
+                </span>
+              </div>
               <button className="api-secondary" onClick={() => setEditing(reason)}>
                 Editar
               </button>
@@ -365,12 +417,21 @@ export function LoyaltyPage() {
               className="flex flex-wrap items-center justify-between gap-4 py-4 text-sm"
             >
               <div>
-                <p className="font-semibold capitalize">
-                  Cliente #{mov.id_cliente} · {mov.tipo}
+                <p className="font-semibold">
+                  {clientNameMap.get(mov.id_cliente) ?? `Cliente #${mov.id_cliente}`} ·{' '}
+                  <span className="capitalize text-stone">{mov.tipo}</span>
                 </p>
                 {mov.motivo && <p className="mt-1 text-stone">{mov.motivo}</p>}
               </div>
-              <strong>{mov.puntos > 0 ? `+${mov.puntos}` : mov.puntos} pts</strong>
+              <span
+                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
+                  mov.puntos >= 0
+                    ? 'bg-status-active-bg text-status-active-text'
+                    : 'bg-status-inactive-bg text-status-inactive-text'
+                }`}
+              >
+                {mov.puntos > 0 ? `+${mov.puntos}` : mov.puntos} pts
+              </span>
             </div>
           ))}
         </div>

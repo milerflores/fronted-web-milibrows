@@ -60,7 +60,12 @@
   transition:
     background-color 0.2s,
     border-color 0.2s,
-    color 0.2s;
+    color 0.2s,
+    transform 0.14s ease;
+}
+.api-primary:active:not(:disabled),
+.api-secondary:active:not(:disabled) {
+  transform: scale(0.985);
 }
 .api-primary {
   border: 0;
@@ -105,9 +110,28 @@
   color: var(--color-graphite);
   box-shadow: 0 24px 64px rgb(26 26 26 / 18%);
 }
+@keyframes api-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes api-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 .api-modal[open] {
   display: flex;
   flex-direction: column;
+  animation: api-modal-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .api-modal__body {
   min-height: 0;
@@ -119,4 +143,11 @@
 .api-modal::backdrop {
   background: rgb(43 43 43 / 45%);
   backdrop-filter: blur(2px);
+  animation: api-backdrop-in 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .api-modal[open],
+  .api-modal::backdrop {
+    animation: none;
+  }
 }

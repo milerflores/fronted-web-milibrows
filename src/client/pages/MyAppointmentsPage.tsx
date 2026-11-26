@@ -2,14 +2,17 @@ import { useRef, useState } from 'react'
 import { useApi } from '../../shared/api/useApi'
 import type { AppointmentDto } from '../../shared/api/types'
 import { cancelAppointment, mapAppointment } from '../../shared/agenda/agendaService'
-import { Feedback, Modal, ServiceResults } from '../../shared/components/Forms'
+import { formatDateTimeLabel, relativeDaysBadge } from '../../shared/agenda/dates'
+import { EmptyState, Feedback, Modal, ServiceResults } from '../../shared/components/Forms'
 import { RescheduleDialog } from '../../shared/components/RescheduleDialog'
 import type { Appointment, AppointmentStatus } from '../../shared/agenda/types'
 
+const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
+
 const statusStyles: Record<AppointmentStatus, string> = {
-  confirmada: 'bg-[#F8EFD3] text-[#705917]',
-  completada: 'bg-[#E7EBDD] text-sage-dark',
-  cancelada: 'bg-[#F5E8E2] text-caramel-dark',
+  confirmada: 'bg-champagne text-[#5C4309]',
+  completada: 'bg-status-active-bg text-status-active-text',
+  cancelada: 'bg-status-inactive-bg text-status-inactive-text',
   'no asistió': 'bg-sand text-stone',
 }
 
@@ -85,51 +88,97 @@ export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmen
         notice={notice}
       />
       <div className="grid auto-rows-fr gap-5 md:grid-cols-2">
-        {visible.map((item) => (
-          <article className="api-panel flex h-full flex-col" key={item.id}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap ${statusStyles[item.status]}`}
-              >
-                {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
-              </span>
-              <span className="text-xs text-stone">Cita #{item.id}</span>
-            </div>
-            <h2 className="mt-3 font-display text-2xl">
-              {item.date} · {item.startTime}
-            </h2>
-            <p className="mt-2 text-sm text-stone">{item.stylistName}</p>
-            <p className="mt-4 text-sm leading-relaxed">
-              {item.services.map((service) => service.serviceName).join(' · ')}
-            </p>
-            <div className="mt-auto pt-5">
-              <button
-                className="api-secondary"
-                onClick={() => {
-                  setSelected(item)
-                  setMode('detail')
-                  setError('')
-                }}
-              >
-                Ver detalle
-              </button>
-            </div>
-          </article>
-        ))}
+        {visible.map((item) => {
+          const total = item.services.reduce((sum, service) => sum + service.agreedPrice, 0)
+          const countdown =
+            item.status === 'confirmada' && new Date(item.startsAt) > new Date()
+              ? relativeDaysBadge(item.date)
+              : null
+          return (
+            <article className="api-panel flex h-full flex-col" key={item.id}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap ${statusStyles[item.status]}`}
+                  >
+                    {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+                  </span>
+                  {countdown && (
+                    <span className="inline-flex items-center rounded-full border border-gold/45 bg-ivory px-2.5 py-0.5 text-xs font-semibold text-graphite">
+                      {countdown}
+                    </span>
+                  )}
+                </div>
+                <span className="text-xs text-stone">Cita #{item.id}</span>
+              </div>
+              <h2 className="mt-3 font-display text-2xl">
+                {formatDateTimeLabel(item.date, item.startTime)}
+              </h2>
+              <p className="mt-2 text-sm text-stone">Estilista: {item.stylistName}</p>
+              <p className="mt-4 text-sm leading-relaxed">
+                {item.services.map((service) => service.serviceName).join(' · ')}
+              </p>
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-4">
+                <div className="text-sm">
+                  <span className="font-semibold text-graphite">{money.format(total)}</span>
+                  {item.status === 'completada' && item.pendingBalance > 0 && (
+                    <span className="ml-2 inline-flex items-center rounded-full bg-[#FAF0EA] px-2.5 py-0.5 text-xs font-semibold text-caramel-dark">
+                      Saldo {money.format(item.pendingBalance)}
+                    </span>
+                  )}
+                </div>
+                <button
+                  className="api-secondary"
+                  onClick={() => {
+                    setSelected(item)
+                    setMode('detail')
+                    setError('')
+                  }}
+                >
+                  Ver detalle
+                </button>
+              </div>
+            </article>
+          )
+        })}
       </div>
       {!query.loading && !query.error && !visible.length && (
-        <p className="api-panel text-stone">No hay citas para mostrar en esta vista.</p>
+        <EmptyState
+          title={showAll ? 'Aún no tienes citas registradas' : 'No tienes citas próximas'}
+          description={
+            showAll
+              ? 'Cuando realices tu primera reserva, aquí verás tu historial completo.'
+              : 'Agenda tu próxima visita en el horario que mejor se adapte a ti.'
+          }
+          action={
+            <a href="#reservar" className="api-primary">
+              Reservar cita
+            </a>
+          }
+        />
       )}
       {selected && mode !== 'reschedule' && (
         <Modal
-          title={`Cita ${selected.id}`}
+          title={
+            selected.services[0]?.serviceName ??
+            formatDateTimeLabel(selected.date, selected.startTime)
+          }
           busy={busy}
           onClose={() => {
             if (!saving.current) setSelected(null)
           }}
         >
+          <div className="mb-3 flex flex-wrap items-center gap-2.5">
+            <span
+              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[selected.status]}`}
+            >
+              {selected.status.charAt(0).toUpperCase() + selected.status.slice(1)}
+            </span>
+            <span className="text-xs text-stone">Cita #{selected.id}</span>
+          </div>
           <p className="text-sm text-stone">
-            {selected.date} · {selected.startTime} · {selected.stylistName} · {selected.status}
+            {formatDateTimeLabel(selected.date, selected.startTime, { includeYear: true })} ·
+            Estilista: {selected.stylistName}
           </p>
           <ServiceResults services={selected.services} />
           {selected.payments.length > 0 && (

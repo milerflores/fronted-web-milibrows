@@ -143,7 +143,7 @@ function App() {
   const [loggingOut, setLoggingOut] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const page = route.split("/")[0].split("?")[0];
-  const home = ["inicio", "servicios", "estilistas"].includes(page);
+  const home = ["inicio", "servicios", "club", "estilistas"].includes(page);
   const client = session?.role === "cliente";
   const standaloneAuth = !session && ["login", "registro", "recuperar"].includes(page);
   const portalLayout = client && !standaloneAuth;
@@ -154,7 +154,7 @@ function App() {
       setRoute(next);
       setMenuOpen(false);
       if (next.startsWith("reservar/")) setBookingService(next.split("/")[1]);
-      if (["servicios", "estilistas"].includes(next))
+      if (["servicios", "club", "estilistas"].includes(next))
         requestAnimationFrame(() =>
           document.getElementById(next)?.scrollIntoView({ behavior: "smooth" }),
         );
@@ -327,6 +327,7 @@ function App() {
         {![
           "inicio",
           "servicios",
+          "club",
           "estilistas",
           "reservar",
           "login",
@@ -382,8 +383,10 @@ function App() {
                 Acceso del personal
               </a>
             </nav>
-            <div className="text-sm leading-relaxed text-white/75">
+            <div className="space-y-2 text-sm leading-relaxed text-white/75">
+              <p className="font-semibold text-white">Visítanos</p>
               <p>Jirón Alberto Montellanos 289, Lima 15018</p>
+              <p>Lunes a sábado · 9:00 a. m. – 8:00 p. m.</p>
             </div>
           </div>
         </footer>
@@ -510,7 +513,7 @@ function App() {
             </a>
             <nav
               aria-label="Navegación principal"
-              className="hidden items-center gap-7 lg:flex"
+              className="hidden items-center gap-6 lg:flex"
             >
               {guestNav.map((item) => (
                 <a
@@ -522,6 +525,31 @@ function App() {
                   {item.label}
                 </a>
               ))}
+              <a
+                href="#club"
+                aria-current={page === "club" ? "page" : undefined}
+                className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-bold tracking-wide no-underline transition focus-visible:outline-2 focus-visible:outline-gold ${
+                  home
+                    ? "border-champagne/80 bg-champagne/20 text-champagne shadow-[0_6px_20px_rgb(243_229_181/18%)] hover:bg-champagne hover:text-black"
+                    : "border-gold/60 bg-champagne/45 text-graphite hover:bg-champagne hover:text-black"
+                }`}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-4 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M6 3h12l4 6-10 12L2 9l4-6z" />
+                  <path d="M2 9h20" />
+                  <path d="M12 21L8.5 9 12 3l3.5 6L12 21z" />
+                </svg>
+                <span>Club</span>
+              </a>
               {session && (
                 <a href={appUrl("admin", "#agenda")} className="client-nav-link">
                   Panel del personal
@@ -539,13 +567,23 @@ function App() {
                   {loggingOut ? "Cerrando sesión…" : "Cerrar sesión"}
                 </button>
               ) : (
-                <a
-                  href="#login"
-                  className="client-header-action"
-                  onClick={() => setReturnTo("mi-inicio")}
-                >
-                  Iniciar sesión
-                </a>
+                <>
+                  <a
+                    href="#registro"
+                    aria-current={page === "registro" ? "page" : undefined}
+                    className="client-nav-link"
+                    onClick={() => setReturnTo("mi-inicio")}
+                  >
+                    Registrarse
+                  </a>
+                  <a
+                    href="#login"
+                    className="inline-flex min-h-[42px] items-center justify-center rounded-full bg-gold px-5 py-2 text-sm font-bold text-graphite no-underline shadow-[0_8px_24px_rgb(26_26_26/22%)] transition hover:-translate-y-0.5 hover:bg-champagne focus-visible:outline-2 focus-visible:outline-gold"
+                    onClick={() => setReturnTo("mi-inicio")}
+                  >
+                    Iniciar sesión
+                  </a>
+                </>
               )}
             </nav>
             <button
@@ -562,17 +600,39 @@ function App() {
             <nav
               id="mobile-menu"
               aria-label="Navegación móvil"
-              className="flex flex-col gap-4 border-t border-line bg-ivory p-6 text-base text-graphite shadow-card lg:hidden"
+              className="flex flex-col gap-3 border-t border-line bg-ivory p-6 text-base text-graphite shadow-card lg:hidden"
             >
               {guestNav.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
                   aria-current={page === item.id ? "page" : undefined}
+                  className="font-semibold"
                 >
                   {item.label}
                 </a>
               ))}
+              <a
+                href="#club"
+                aria-current={page === "club" ? "page" : undefined}
+                className="inline-flex w-fit items-center gap-2 rounded-full bg-champagne/60 px-4 py-1.5 font-bold text-black no-underline"
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="size-4 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M6 3h12l4 6-10 12L2 9l4-6z" />
+                  <path d="M2 9h20" />
+                  <path d="M12 21L8.5 9 12 3l3.5 6L12 21z" />
+                </svg>
+                <span>Club</span>
+              </a>
               {session && (
                 <a href={appUrl("admin", "#agenda")}>Panel del personal</a>
               )}
@@ -588,9 +648,18 @@ function App() {
                   Cerrar sesión
                 </button>
               ) : (
-                <a href="#login" className="font-semibold">
-                  Iniciar sesión
-                </a>
+                <div className="mt-2 flex flex-wrap items-center gap-3 pt-2 border-t border-line">
+                  <a href="#registro" className="font-semibold text-graphite">
+                    Registrarse
+                  </a>
+                  <a
+                    href="#login"
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-gold px-5 py-2 text-sm font-bold text-graphite no-underline transition hover:bg-champagne"
+                    onClick={() => setReturnTo("mi-inicio")}
+                  >
+                    Iniciar sesión
+                  </a>
+                </div>
               )}
             </nav>
           )}

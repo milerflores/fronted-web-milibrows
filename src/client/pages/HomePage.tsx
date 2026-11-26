@@ -120,6 +120,146 @@ export function HomePage({
         </div>
       </section>
       <section
+        id="club"
+        className="border-t border-white/10 bg-gradient-to-b from-[#25221E] to-[#1D1B18] py-20 text-ivory sm:py-28"
+        aria-labelledby="club-title"
+      >
+        <div className="client-container">
+          <div className="mb-12 flex flex-wrap items-end justify-between gap-8">
+            <div className="max-w-[780px]">
+              <h2
+                id="club-title"
+                className="font-display text-[clamp(2.4rem,4.2vw,4.3rem)] leading-[1.12] tracking-[-.045em] text-balance text-ivory"
+              >
+                Cada visita suma beneficios reales en{' '}
+                <span className="inline-flex align-middle items-center gap-2 rounded-full bg-champagne px-4 py-1.5 font-sans text-sm font-bold tracking-wider text-black uppercase shadow-xs sm:text-base">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-4 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M6 3h12l4 6-10 12L2 9l4-6z" />
+                    <path d="M2 9h20" />
+                    <path d="M12 21L8.5 9 12 3l3.5 6L12 21z" />
+                  </svg>
+                  MiliBrows Club
+                </span>
+              </h2>
+              <p className="mt-5 max-w-[58ch] text-base leading-relaxed text-ivory/75 sm:text-lg">
+                Al crear tu cuenta formas parte del club automáticamente. Acumula{' '}
+                <strong className="text-ivory">1 punto por cada sol pagado</strong> y sube de nivel
+                para disfrutar descuentos permanentes en cada atención.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <a href="#registro" className="api-primary">
+                Unirme gratis
+              </a>
+              <a
+                href="#login"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-white/25 bg-white/8 px-5 py-2.5 text-sm font-semibold text-ivory no-underline transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-gold"
+              >
+                Ya tengo cuenta
+              </a>
+            </div>
+          </div>
+
+          <div className="grid auto-rows-fr gap-6 lg:grid-cols-3">
+            {[
+              {
+                name: 'Glow',
+                points: 'Desde 0 pts',
+                discount: '5%',
+                tagline: 'Tu bienvenida desde el primer día.',
+                card: 'border-sage/45 bg-gradient-to-br from-[#DCE3CE] via-[#EAEFE0] to-[#F5E9C8] text-black',
+                badge: 'bg-sage-dark text-ivory',
+                muted: 'text-graphite/80',
+                divider: 'border-sage/25',
+                check: 'bg-sage-dark text-ivory',
+                perks: [
+                  '5% de descuento automático en tus citas',
+                  'Acumulación de 1 punto por cada S/ 1 pagado',
+                  'Gestión rápida de reservas e historial en línea',
+                ],
+              },
+              {
+                name: 'Golden',
+                points: 'Desde 400 pts',
+                discount: '10%',
+                tagline: 'Beneficios preferenciales por tu constancia.',
+                card: 'border-[#8C6839]/80 bg-gradient-to-br from-[#B8925A] via-[#9A7442] to-[#7C5A30] text-ivory',
+                badge: 'bg-champagne text-black',
+                muted: 'text-ivory/85',
+                divider: 'border-white/20',
+                check: 'bg-champagne text-black',
+                perks: [
+                  '10% de descuento automático en cada servicio',
+                  'Ascenso inmediato al alcanzar 400 puntos',
+                  'Seguimiento en tiempo real de tu progreso hacia VIP',
+                ],
+              },
+              {
+                name: 'VIP',
+                points: 'Desde 800 pts',
+                discount: '15%',
+                tagline: 'Nuestra membresía más exclusiva del estudio.',
+                card: 'border-gold/75 bg-gradient-to-br from-[#2E2922] via-[#221E1A] to-[#171512] text-ivory',
+                badge: 'bg-champagne text-black',
+                muted: 'text-ivory/75',
+                divider: 'border-white/15',
+                check: 'bg-champagne text-black',
+                perks: [
+                  '15% de descuento permanente en todos tus servicios',
+                  'El máximo nivel de reconocimiento en MiliBrows Studio',
+                  'Beneficio aplicado automáticamente al reservar y cobrar',
+                ],
+              },
+            ].map((tier) => (
+              <article
+                key={tier.name}
+                className={`flex h-full flex-col rounded-[24px] border p-7 shadow-card transition hover:-translate-y-1 ${tier.card}`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold tracking-wide uppercase ${tier.badge}`}
+                  >
+                    Nivel {tier.name}
+                  </span>
+                  <span className={`text-xs font-semibold ${tier.muted}`}>{tier.points}</span>
+                </div>
+                <div className="mt-6 flex items-baseline gap-2">
+                  <span className="font-display text-5xl font-semibold tracking-tight">
+                    {tier.discount}
+                  </span>
+                  <span className={`text-sm font-medium ${tier.muted}`}>
+                    de descuento automático
+                  </span>
+                </div>
+                <p className={`mt-3 text-sm leading-relaxed ${tier.muted}`}>{tier.tagline}</p>
+                <ul className={`mt-6 space-y-3 border-t pt-5 text-sm ${tier.divider}`}>
+                  {tier.perks.map((perk) => (
+                    <li key={perk} className="flex items-start gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 inline-grid size-4 shrink-0 place-items-center rounded-full text-[10px] font-bold ${tier.check}`}
+                      >
+                        ✓
+                      </span>
+                      <span>{perk}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section
         className="relative isolate flex min-h-[620px] items-center overflow-hidden bg-graphite py-24 text-white sm:py-32"
         aria-labelledby="studio-title"
       >

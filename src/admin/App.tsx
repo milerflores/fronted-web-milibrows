@@ -14,7 +14,7 @@ import type {
   Actor,
 } from '../shared/agenda/types'
 import { appUrl } from '../shared/appUrls'
-import { Feedback, Field } from '../shared/components/Forms'
+import { EmptyState, Feedback, Field } from '../shared/components/Forms'
 import { SignInForm } from '../shared/components/SignInForm'
 import { MfaPanel } from '../shared/components/MfaPanel'
 import { PasswordRecovery } from '../shared/components/PasswordRecovery'
@@ -527,9 +527,16 @@ function Workspace({
                                 setNotice('')
                               }}
                             >
-                              <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
                                 <strong>{item.startTime}</strong>
-                                <StatusBadge status={item.status} />
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {item.status === 'completada' && item.pendingBalance > 0 && (
+                                    <span className="rounded-full bg-[#FAF0EA] px-2.5 py-0.5 text-xs font-semibold text-caramel-dark">
+                                      Por cobrar S/ {item.pendingBalance.toFixed(2)}
+                                    </span>
+                                  )}
+                                  <StatusBadge status={item.status} />
+                                </div>
                               </div>
                               <dl className="mt-4 space-y-1.5 text-sm">
                                 <div>
@@ -556,9 +563,24 @@ function Workspace({
                     </section>
                   ))}
                   {!items.length && (
-                    <p className="api-panel text-sm text-stone">
-                      No hay citas en el período y filtros seleccionados.
-                    </p>
+                    <EmptyState
+                      title="No hay citas en este período"
+                      description="Prueba cambiando el rango de fechas o los filtros de estado y estilista."
+                      action={
+                        session.role !== 'estilista' ? (
+                          <button
+                            type="button"
+                            className="api-primary"
+                            onClick={() => {
+                              setBookingClient(undefined)
+                              setBooking(true)
+                            }}
+                          >
+                            Nueva cita
+                          </button>
+                        ) : undefined
+                      }
+                    />
                   )}
                 </>
               )}

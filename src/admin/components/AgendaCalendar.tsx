@@ -54,14 +54,21 @@ export function AgendaCalendar({
               return (
                 <div
                   key={key}
-                  className="border-r border-line px-3 py-3 text-center last:border-r-0"
+                  className={`border-r border-line px-3 py-3 text-center last:border-r-0 ${
+                    isToday ? 'bg-champagne/30' : ''
+                  }`}
                 >
-                  <span className="block text-[11px] font-semibold tracking-[.1em] text-stone uppercase">
+                  <span
+                    className={`block text-[11px] font-semibold tracking-[.1em] uppercase ${
+                      isToday ? 'text-black' : 'text-stone'
+                    }`}
+                  >
                     {weekdayLabel.format(day).replace('.', '')}
+                    {isToday ? ' · Hoy' : ''}
                   </span>
                   <span
                     className={`mt-1 inline-flex size-8 items-center justify-center rounded-full text-sm font-semibold ${
-                      isToday ? 'bg-champagne text-black' : 'text-graphite'
+                      isToday ? 'bg-champagne text-black shadow-xs' : 'text-graphite'
                     }`}
                   >
                     {day.getDate()}
@@ -93,17 +100,27 @@ export function AgendaCalendar({
                       {cellItems.map((appointment) => {
                         const clientName =
                           appointment.client?.name ?? `Cliente ${appointment.clientId}`
+                        const hasPendingBalance =
+                          appointment.status === 'completada' && appointment.pendingBalance > 0
                         return (
                           <button
                             key={appointment.id}
                             type="button"
                             className={`appointment-card block w-full px-2.5 py-1.5 text-left ${cardClasses[appointment.status]}`}
                             onClick={() => onSelect(appointment)}
-                            aria-label={`${appointment.startTime}, ${appointment.stylistName}, ${appointment.status}`}
-                            title={`${appointment.startTime} · ${appointment.stylistName} · ${clientName}`}
+                            aria-label={`${appointment.startTime}, ${appointment.stylistName}, ${appointment.status}${hasPendingBalance ? ', saldo pendiente' : ''}`}
+                            title={`${appointment.startTime} · ${appointment.stylistName} · ${clientName}${hasPendingBalance ? ` · Saldo S/ ${appointment.pendingBalance.toFixed(2)}` : ''}`}
                           >
-                            <span className="block text-[11px] font-bold leading-tight opacity-80">
-                              {appointment.startTime}
+                            <span className="flex items-center justify-between gap-1 text-[11px] font-bold leading-tight opacity-85">
+                              <span>{appointment.startTime}</span>
+                              {hasPendingBalance && (
+                                <span
+                                  className="rounded-full bg-[#FAF0EA] px-1.5 py-0.5 text-[10px] font-bold text-caramel-dark"
+                                  title={`Saldo pendiente: S/ ${appointment.pendingBalance.toFixed(2)}`}
+                                >
+                                  Por cobrar
+                                </span>
+                              )}
                             </span>
                             <span className="mt-0.5 block truncate text-xs font-semibold leading-tight">
                               {appointment.stylistName}

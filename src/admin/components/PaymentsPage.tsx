@@ -9,7 +9,7 @@ import type {
   PaymentMethodDto,
 } from '../../shared/api/types'
 import { addDays, dateFromKey, dateKey, todayKey } from '../../shared/agenda/dates'
-import { Feedback, Field, Modal } from '../../shared/components/Forms'
+import { EmptyState, Feedback, Field, Modal } from '../../shared/components/Forms'
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
 
@@ -247,6 +247,15 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
   )
 
   const methodMap = new Map((methods.data ?? []).map((item) => [item.id, item.nombre]))
+  const today = todayKey()
+  const todayDate = dateFromKey(today)
+  const monthStart = dateKey(new Date(todayDate.getFullYear(), todayDate.getMonth(), 1))
+  const datePresets = [
+    { label: 'Hoy', from: today, until: today },
+    { label: 'Últimos 7 días', from: dateKey(addDays(todayDate, -6)), until: today },
+    { label: 'Últimos 30 días', from: dateKey(addDays(todayDate, -30)), until: today },
+    { label: 'Este mes', from: monthStart, until: today },
+  ]
 
   function reloadAll() {
     payments.reload()
@@ -270,49 +279,74 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
           Registrar cobro
         </button>
       </div>
-      <section className="api-panel grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Field
-          label="Desde"
-          type="date"
-          required
-          value={from}
-          onChange={(event) => setFrom(event.target.value)}
-        />
-        <Field
-          label="Hasta"
-          type="date"
-          required
-          min={from}
-          value={until}
-          onChange={(event) => setUntil(event.target.value)}
-        />
-        <label className="block text-sm font-semibold">
-          Método de pago
-          <select
-            className="api-input mt-2"
-            value={methodFilter}
-            onChange={(event) => setMethodFilter(event.target.value)}
-          >
-            <option value="">Todos</option>
-            {(methods.data ?? []).map((method) => (
-              <option key={method.id} value={method.id}>
-                {method.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-semibold">
-          Estado
-          <select
-            className="api-input mt-2"
-            value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-          >
-            <option value="">Todos</option>
-            <option value="registrado">Registrado</option>
-            <option value="anulado">Anulado</option>
-          </select>
-        </label>
+      <section className="api-panel space-y-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs font-semibold text-stone">Período rápido:</span>
+          {datePresets.map((preset) => {
+            const active = from === preset.from && until === preset.until
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => {
+                  setFrom(preset.from)
+                  setUntil(preset.until)
+                }}
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-champagne text-black'
+                    : 'border border-line bg-white text-stone hover:bg-sand hover:text-graphite'
+                }`}
+              >
+                {preset.label}
+              </button>
+            )
+          })}
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <Field
+            label="Desde"
+            type="date"
+            required
+            value={from}
+            onChange={(event) => setFrom(event.target.value)}
+          />
+          <Field
+            label="Hasta"
+            type="date"
+            required
+            min={from}
+            value={until}
+            onChange={(event) => setUntil(event.target.value)}
+          />
+          <label className="block text-sm font-semibold">
+            Método de pago
+            <select
+              className="api-input mt-2"
+              value={methodFilter}
+              onChange={(event) => setMethodFilter(event.target.value)}
+            >
+              <option value="">Todos</option>
+              {(methods.data ?? []).map((method) => (
+                <option key={method.id} value={method.id}>
+                  {method.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Estado
+            <select
+              className="api-input mt-2"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              <option value="">Todos</option>
+              <option value="registrado">Registrado</option>
+              <option value="anulado">Anulado</option>
+            </select>
+          </label>
+        </div>
       </section>
       <Feedback
         loading={payments.loading || methods.loading}
@@ -371,8 +405,25 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
                   {payment.referencia_pago ? ` · Ref. ${payment.referencia_pago}` : ''}
                 </p>
               </div>
-              <div className="flex items-center gap-4">
-                <strong>{money.format(Number(payment.importe))}</strong>
+              <div className="flex flex-wrap items-center gap-3">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                    payment.estado === 'registrado'
+                      ? 'bg-status-active-bg text-status-active-text'
+                      : 'bg-status-inactive-bg text-status-inactive-text'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-1.5 rounded-full ${
+                      payment.estado === 'registrado'
+                        ? 'bg-status-active-dot'
+                        : 'bg-status-inactive-dot'
+                    }`}
+                  />
+                  {payment.estado}
+                </span>
+                <strong className="whitespace-nowrap">{money.format(Number(payment.importe))}</strong>
                 {payment.estado === 'registrado' && (
                   <button className="api-secondary" onClick={() => setVoiding(payment)}>
                     Anular
@@ -383,7 +434,11 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
           ))}
         </div>
         {!payments.loading && (payments.data?.length ?? 0) === 0 && (
-          <p className="mt-5 text-sm text-stone">No hay cobros para mostrar en este período.</p>
+          <EmptyState
+            className="mt-4 border-0 shadow-none"
+            title="Sin cobros en este período"
+            description="Ajusta los filtros de fecha o registra un nuevo cobro para una cita completada."
+          />
         )}
       </section>
       {creating && methods.data && (
