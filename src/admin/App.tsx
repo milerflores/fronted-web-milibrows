@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { resource } from '../shared/api/http'
 import { useApi } from '../shared/api/useApi'
 import type { AppointmentDto } from '../shared/api/types'
 import { mapAppointment } from '../shared/agenda/agendaService'
@@ -17,6 +19,7 @@ import { appUrl } from '../shared/appUrls'
 import { EmptyState, Feedback, Field } from '../shared/components/Forms'
 import { SignInForm } from '../shared/components/SignInForm'
 import { MfaPanel } from '../shared/components/MfaPanel'
+import { ChangePasswordSection } from '../shared/components/ChangePasswordSection'
 import { PasswordRecovery } from '../shared/components/PasswordRecovery'
 import { AppointmentDialog } from './components/AppointmentDialog'
 import { AttendanceActionDialog } from './components/AttendanceActionDialog'
@@ -44,6 +47,38 @@ function readRoute() {
 
 function SecurityPage({ session }: { session: Session }) {
   const [configuring, setConfiguring] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
+  const [password, setPassword] = useState('')
+  const [codes, setCodes] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const saving = useRef(false)
+
+  async function regenerateCodes(event: FormEvent) {
+    event.preventDefault()
+    if (saving.current) return
+    saving.current = true
+    setBusy(true)
+    setError('')
+    try {
+      const result = await resource<{ codigos_recuperacion: string[] }>(
+        '/acceso/segundo-factor/codigos-respaldo',
+        'POST',
+        { contrasena: password },
+      )
+      setCodes(result.codigos_recuperacion)
+      setPassword('')
+      setRegenerating(false)
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'No se pudieron generar nuevos códigos de respaldo.',
+      )
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
   return (
     <main className="mx-auto max-w-4xl px-5 py-8 sm:px-8">
       <h1 className="mb-7 font-display text-3xl">Seguridad de mi cuenta</h1>
@@ -57,13 +92,72 @@ function SecurityPage({ session }: { session: Session }) {
               ? 'Tu cuenta utiliza una aplicación de autenticación para verificar cada inicio de sesión.'
               : 'Puedes añadir una aplicación de autenticación para proteger tu acceso.'}
           </p>
-          {!session.mfaConfigured && (
+          {!session.mfaConfigured ? (
             <button className="api-primary mt-6" onClick={() => setConfiguring(true)}>
               Activar segundo factor
+            </button>
+          ) : codes.length > 0 ? (
+            <div className="mt-6 max-w-md">
+              <p className="text-sm text-stone">
+                Guarda estos nuevos códigos de respaldo en un lugar privado. Los códigos anteriores
+                fueron invalidados y cada código sirve una sola vez.
+              </p>
+              <ul className="my-5 grid grid-cols-2 gap-3 rounded-card bg-sand p-4 text-center font-mono text-sm">
+                {codes.map((value) => (
+                  <li key={value}>{value}</li>
+                ))}
+              </ul>
+              <button className="api-primary" onClick={() => setCodes([])}>
+                Ya guardé mis códigos
+              </button>
+            </div>
+          ) : regenerating ? (
+            <form onSubmit={regenerateCodes} className="mt-6 max-w-md space-y-4" aria-busy={busy}>
+              <p className="text-sm text-stone">
+                Confirma tu contraseña actual. Al generar nuevos códigos, todos los anteriores
+                dejarán de funcionar.
+              </p>
+              <Field
+                label="Contraseña actual"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <Feedback error={error} />
+              <div className="flex flex-wrap gap-3">
+                <button disabled={busy} className="api-primary">
+                  {busy ? 'Generando…' : 'Confirmar y generar códigos'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="api-secondary"
+                  onClick={() => {
+                    setRegenerating(false)
+                    setPassword('')
+                    setError('')
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              className="api-secondary mt-6"
+              onClick={() => {
+                setRegenerating(true)
+                setError('')
+              }}
+            >
+              Generar nuevos códigos de respaldo
             </button>
           )}
         </section>
       )}
+      <ChangePasswordSection className="mt-6" />
     </main>
   )
 }

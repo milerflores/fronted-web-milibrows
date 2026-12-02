@@ -2,28 +2,51 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiAssetUrl, request, resource } from '../../shared/api/http'
 import { useApi } from '../../shared/api/useApi'
-import type { AppointmentDto, EmployeeDto, ServiceDto } from '../../shared/api/types'
+import type {
+  AppointmentDto,
+  DocumentTypeDto,
+  EmployeeAbsenceDto,
+  EmployeeDto,
+  ServiceDto,
+} from '../../shared/api/types'
 import { mapAppointment } from '../../shared/agenda/agendaService'
 import { restoreSession } from '../../shared/agenda/authService'
 import { Feedback, Field, Modal, ServiceResults } from '../../shared/components/Forms'
 import { ScheduleEditor } from './ScheduleEditor'
 
+const roleLabels: Record<string, string> = {
+  administracion: 'Administración',
+  recepcion: 'Recepción',
+  estilista: 'Estilista',
+  cliente: 'Cliente',
+}
+
+function roleLabel(role?: string): string {
+  return (role && roleLabels[role]) || 'Personal'
+}
+
 function EmployeeCreator({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const docTypes = useApi<DocumentTypeDto[]>('/tipos-documento')
   const [value, setValue] = useState({
+    id_tipo_documento: 1,
+    numero_documento: '',
     nombre: '',
     apellido_paterno: '',
     apellido_materno: '',
-    dni: '',
     telefono: '',
     correo: '',
     contrasena: '',
     rol: 'estilista',
-    cargo: 'Estilista',
     admite_reservas: true,
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const saving = useRef(false)
+
+  const types = docTypes.data ?? []
+  const currentType = types.find((t) => t.id === value.id_tipo_documento) ?? types[0]
+  const isDni = !currentType || currentType.codigo === 'DNI'
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
@@ -32,12 +55,15 @@ function EmployeeCreator({ onClose, onSaved }: { onClose: () => void; onSaved: (
     setError('')
     try {
       await resource('/empleados', 'POST', {
-        ...value,
+        id_tipo_documento: value.id_tipo_documento,
+        numero_documento: value.numero_documento.trim(),
         nombre: value.nombre.trim(),
         apellido_paterno: value.apellido_paterno.trim(),
         apellido_materno: value.apellido_materno.trim() || null,
-        dni: value.dni || null,
-        telefono: value.telefono || null,
+        telefono: value.telefono.trim() || null,
+        correo: value.correo.trim(),
+        contrasena: value.contrasena,
+        rol: value.rol,
         admite_reservas: value.rol === 'estilista' && value.admite_reservas,
       })
       onSaved()
@@ -74,22 +100,44 @@ function EmployeeCreator({ onClose, onSaved }: { onClose: () => void; onSaved: (
           />
         </div>
         <div className="grid gap-5 sm:grid-cols-2">
+          <label className="block text-sm font-semibold">
+            Tipo de documento
+            <select
+              className="api-input mt-2"
+              value={String(value.id_tipo_documento)}
+              onChange={(event) =>
+                setValue({ ...value, id_tipo_documento: Number(event.target.value) })
+              }
+            >
+              {types.length > 0 ? (
+                types.map((t) => (
+                  <option key={t.id} value={String(t.id)}>
+                    {t.codigo} — {t.nombre}
+                  </option>
+                ))
+              ) : (
+                <option value="1">DNI</option>
+              )}
+            </select>
+          </label>
           <Field
-            label="DNI (opcional)"
-            pattern="[0-9]{8}"
-            inputMode="numeric"
-            maxLength={8}
-            value={value.dni}
-            onChange={(event) => setValue({ ...value, dni: event.target.value })}
-          />
-          <Field
-            label="Teléfono"
-            type="tel"
-            maxLength={30}
-            value={value.telefono}
-            onChange={(event) => setValue({ ...value, telefono: event.target.value })}
+            label="Número de documento"
+            required
+            pattern={isDni ? '[0-9]{8}' : undefined}
+            inputMode={isDni ? 'numeric' : 'text'}
+            minLength={isDni ? 8 : 6}
+            maxLength={isDni ? 8 : 20}
+            value={value.numero_documento}
+            onChange={(event) => setValue({ ...value, numero_documento: event.target.value })}
           />
         </div>
+        <Field
+          label="Teléfono"
+          type="tel"
+          maxLength={30}
+          value={value.telefono}
+          onChange={(event) => setValue({ ...value, telefono: event.target.value })}
+        />
         <Field
           label="Correo de acceso"
           type="email"
@@ -110,27 +158,18 @@ function EmployeeCreator({ onClose, onSaved }: { onClose: () => void; onSaved: (
         <p className="text-sm text-stone">
           Usa mayúsculas, minúsculas y números. Comunica las credenciales iniciales a la persona.
         </p>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <label className="block text-sm font-semibold">
-            Rol
-            <select
-              className="api-input mt-2"
-              value={value.rol}
-              onChange={(event) => setValue({ ...value, rol: event.target.value })}
-            >
-              <option value="administracion">Administración</option>
-              <option value="recepcion">Recepción</option>
-              <option value="estilista">Estilista</option>
-            </select>
-          </label>
-          <Field
-            label="Cargo"
-            required
-            maxLength={255}
-            value={value.cargo}
-            onChange={(event) => setValue({ ...value, cargo: event.target.value })}
-          />
-        </div>
+        <label className="block text-sm font-semibold">
+          Rol
+          <select
+            className="api-input mt-2"
+            value={value.rol}
+            onChange={(event) => setValue({ ...value, rol: event.target.value })}
+          >
+            <option value="administracion">Administración</option>
+            <option value="recepcion">Recepción</option>
+            <option value="estilista">Estilista</option>
+          </select>
+        </label>
         {value.rol === 'estilista' && (
           <label className="flex items-center gap-3 text-sm">
             <input
@@ -142,7 +181,7 @@ function EmployeeCreator({ onClose, onSaved }: { onClose: () => void; onSaved: (
           </label>
         )}
         <p className="text-sm text-stone">
-          Después de crear la cuenta, configura sus servicios y jornada para habilitar sus horarios.
+          Después de crear la cuenta, configura sus servicios y horarios para habilitar su agenda.
         </p>
         <Feedback error={error} />
         <button disabled={busy} className="api-primary">
@@ -167,14 +206,13 @@ function EmployeeEditor({
   onDeleted: () => void
 }) {
   const [tab, setTab] = useState('perfil')
-  const [schedule, setSchedule] = useState(initial.jornada)
+  const [schedule, setSchedule] = useState(initial.horarios)
   const [profile, setProfile] = useState({
     nombre: initial.cuenta.persona?.nombre ?? '',
     apellido_paterno: initial.cuenta.persona?.apellido_paterno ?? '',
     apellido_materno: initial.cuenta.persona?.apellido_materno ?? '',
     telefono: initial.cuenta.persona?.telefono ?? '',
     correo_contacto: initial.cuenta.persona?.correo_contacto ?? '',
-    cargo: initial.cargo,
     activo: initial.activo,
     admite_reservas: initial.admite_reservas,
   })
@@ -185,9 +223,10 @@ function EmployeeEditor({
   })
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
-  const [serviceIds, setServiceIds] = useState(
-    initial.servicios.filter((item) => item.pivot?.activo ?? true).map((item) => item.id),
-  )
+  const [serviceIds, setServiceIds] = useState(initial.servicios.map((item) => item.id))
+  const [absenceStart, setAbsenceStart] = useState('')
+  const [absenceEnd, setAbsenceEnd] = useState('')
+  const [absenceReason, setAbsenceReason] = useState('')
   const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(initial.imagen_url ?? null)
   const [image, setImage] = useState<File | null>(null)
   const [removeImage, setRemoveImage] = useState(false)
@@ -202,6 +241,9 @@ function EmployeeEditor({
   const history = useApi<AppointmentDto[]>(
     tab === 'atenciones' ? `/empleados/${initial.id}/atenciones` : null,
     true,
+  )
+  const absences = useApi<EmployeeAbsenceDto[]>(
+    tab === 'ausencias' ? `/empleados/${initial.id}/ausencias` : null,
   )
 
   useEffect(() => {
@@ -231,7 +273,6 @@ function EmployeeEditor({
         data.set('apellido_materno', profile.apellido_materno.trim())
         data.set('telefono', profile.telefono.trim())
         data.set('correo_contacto', profile.correo_contacto.trim())
-        data.set('cargo', profile.cargo.trim())
         data.set('activo', profile.activo ? '1' : '0')
         data.set('admite_reservas', profile.admite_reservas ? '1' : '0')
         if (image) data.set('imagen', image)
@@ -290,15 +331,58 @@ function EmployeeEditor({
     { id: 'cuenta', label: 'Acceso' },
     { id: 'contrasena', label: 'Contraseña' },
     { id: 'servicios', label: 'Servicios' },
-    { id: 'jornada', label: 'Jornada' },
+    { id: 'horarios', label: 'Horarios' },
+    { id: 'ausencias', label: 'Ausencias' },
     { id: 'atenciones', label: 'Atenciones' },
   ]
+  const displayName = initial.cuenta.persona?.nombre_completo ?? roleLabel(initial.cuenta.roles[0])
+
+  async function addAbsence(event: FormEvent) {
+    event.preventDefault()
+    if (saving.current) return
+    saving.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await resource(`/empleados/${initial.id}/ausencias`, 'POST', {
+        fecha_inicio: absenceStart,
+        fecha_fin: absenceEnd,
+        motivo: absenceReason.trim(),
+      })
+      setAbsenceStart('')
+      setAbsenceEnd('')
+      setAbsenceReason('')
+      setNotice('Ausencia registrada.')
+      absences.reload()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo registrar la ausencia.')
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
+  async function removeAbsence(idAusencia: number) {
+    if (saving.current) return
+    saving.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await request(`/empleados/${initial.id}/ausencias/${idAusencia}`, 'DELETE')
+      setNotice('Ausencia eliminada.')
+      absences.reload()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo eliminar la ausencia.')
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
   return (
-    <Modal
-      title={initial.cuenta.persona?.nombre_completo ?? initial.cargo}
-      busy={busy}
-      onClose={onClose}
-    >
+    <Modal title={displayName} busy={busy} onClose={onClose}>
       <nav aria-label="Configuración del empleado" className="mb-6 flex flex-wrap gap-2">
         {tabs.map((item) => (
           <button
@@ -316,16 +400,76 @@ function EmployeeEditor({
           </button>
         ))}
       </nav>
-      {tab === 'jornada' ? (
+      {tab === 'horarios' ? (
         <ScheduleEditor
           initial={schedule}
           onSave={async (rows) => {
             setSchedule(
-              await resource(`/empleados/${initial.id}/jornada`, 'PUT', { jornada: rows }),
+              await resource(`/empleados/${initial.id}/horarios`, 'PUT', { horarios: rows }),
             )
             onSaved()
           }}
         />
+      ) : tab === 'ausencias' ? (
+        <div className="space-y-5">
+          <form onSubmit={addAbsence} className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="Inicio"
+                type="datetime-local"
+                required
+                value={absenceStart}
+                onChange={(event) => setAbsenceStart(event.target.value)}
+              />
+              <Field
+                label="Fin"
+                type="datetime-local"
+                required
+                value={absenceEnd}
+                onChange={(event) => setAbsenceEnd(event.target.value)}
+              />
+            </div>
+            <Field
+              label="Motivo"
+              maxLength={255}
+              required
+              value={absenceReason}
+              onChange={(event) => setAbsenceReason(event.target.value)}
+            />
+            <Feedback
+              loading={absences.loading}
+              error={error || absences.error}
+              notice={notice}
+              onRetry={absences.reload}
+            />
+            <button disabled={busy} className="api-primary">
+              {busy ? 'Guardando…' : 'Registrar ausencia'}
+            </button>
+          </form>
+          {(absences.data?.length ?? 0) > 0 && (
+            <div className="divide-y divide-line border-t border-line">
+              {absences.data!.map((aus) => (
+                <div key={aus.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                  <div>
+                    <p className="font-semibold">{aus.motivo}</p>
+                    <p className="text-stone">
+                      {aus.fecha_inicio.slice(0, 16).replace('T', ' ')} →{' '}
+                      {aus.fecha_fin.slice(0, 16).replace('T', ' ')}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="api-secondary text-caramel-dark"
+                    disabled={busy}
+                    onClick={() => void removeAbsence(aus.id)}
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       ) : tab === 'atenciones' ? (
         <>
           <Feedback loading={history.loading} error={history.error} onRetry={history.reload} />
@@ -372,13 +516,6 @@ function EmployeeEditor({
                     }
                   />
                 </div>
-                <Field
-                  label="Cargo"
-                  required
-                  maxLength={255}
-                  value={profile.cargo}
-                  onChange={(event) => setProfile({ ...profile, cargo: event.target.value })}
-                />
                 <Field
                   label="Teléfono"
                   type="tel"
@@ -580,8 +717,7 @@ function EmployeeEditor({
           {tab === 'perfil' && confirmDelete && (
             <div className="rounded-card border border-[#E8CFC0] bg-[#FAF0EA] p-4 text-sm">
               <p className="font-semibold text-caramel-dark">
-                ¿Eliminar a «{initial.cuenta.persona?.nombre_completo ?? initial.cargo}»? Esta
-                acción no se puede deshacer.
+                ¿Eliminar a «{displayName}»? Esta acción no se puede deshacer.
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
                 <button
@@ -616,7 +752,7 @@ export function PersonnelAccountsSection() {
   const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
   const visible = (employees.data ?? []).filter((item) =>
-    `${item.cuenta.persona?.nombre_completo} ${item.cuenta.correo} ${item.cargo}`
+    `${item.cuenta.persona?.nombre_completo} ${item.cuenta.correo} ${roleLabel(item.cuenta.roles[0])}`
       .toLowerCase()
       .includes(search.toLowerCase()),
   )
@@ -626,7 +762,7 @@ export function PersonnelAccountsSection() {
         <div>
           <h1 className="font-display text-3xl">Personal</h1>
           <p className="mt-2 text-sm text-stone">
-            Cuentas, servicios habilitados y jornadas del equipo.
+            Cuentas, servicios habilitados y horarios del equipo.
           </p>
         </div>
         <button className="api-primary" onClick={() => setEditing('new')}>
@@ -644,50 +780,53 @@ export function PersonnelAccountsSection() {
       />
       <section className="api-panel">
         <Field
-          label="Buscar por nombre, correo o cargo"
+          label="Buscar por nombre, correo o rol"
           type="search"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
         <div className="mt-6 divide-y divide-line">
-          {visible.map((item) => (
-            <article
-              key={item.id}
-              className="flex flex-wrap items-center justify-between gap-4 py-5"
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-4">
-                <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-sand text-sm font-semibold text-stone">
-                  {item.imagen_url ? (
-                    <img
-                      src={apiAssetUrl(item.imagen_url)}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover object-top"
-                    />
-                  ) : (
-                    (item.cuenta.persona?.nombre_completo ?? item.cargo).charAt(0).toUpperCase()
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h2 className="font-semibold">{item.cuenta.persona?.nombre_completo}</h2>
-                  <p className="mt-1 text-sm text-stone">
-                    {item.cargo} · {item.cuenta.correo}
-                  </p>
-                  <p className="mt-1 text-xs text-stone">
-                    {item.activo && item.cuenta.activo ? 'Acceso activo' : 'Acceso inactivo'} ·{' '}
-                    {item.admite_reservas ? 'Admite reservas' : 'Sin reservas asignables'}
-                  </p>
-                </div>
-              </div>
-              <button
-                className="api-secondary shrink-0"
-                disabled={!services.data}
-                onClick={() => setEditing(item)}
+          {visible.map((item) => {
+            const roleText = roleLabel(item.cuenta.roles[0])
+            return (
+              <article
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-4 py-5"
               >
-                Gestionar
-              </button>
-            </article>
-          ))}
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                  <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-sand text-sm font-semibold text-stone">
+                    {item.imagen_url ? (
+                      <img
+                        src={apiAssetUrl(item.imagen_url)}
+                        alt=""
+                        loading="lazy"
+                        className="h-full w-full object-cover object-top"
+                      />
+                    ) : (
+                      (item.cuenta.persona?.nombre_completo ?? roleText).charAt(0).toUpperCase()
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-semibold">{item.cuenta.persona?.nombre_completo}</h2>
+                    <p className="mt-1 text-sm text-stone">
+                      {roleText} · {item.cuenta.correo}
+                    </p>
+                    <p className="mt-1 text-xs text-stone">
+                      {item.activo && item.cuenta.activo ? 'Acceso activo' : 'Acceso inactivo'} ·{' '}
+                      {item.admite_reservas ? 'Admite reservas' : 'Sin reservas asignables'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  className="api-secondary shrink-0"
+                  disabled={!services.data}
+                  onClick={() => setEditing(item)}
+                >
+                  Gestionar
+                </button>
+              </article>
+            )
+          })}
         </div>
         {!employees.loading && !visible.length && (
           <p className="mt-6 text-sm text-stone">No hay personal para mostrar.</p>

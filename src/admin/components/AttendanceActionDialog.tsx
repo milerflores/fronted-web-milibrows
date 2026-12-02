@@ -62,8 +62,14 @@ export function AttendanceActionDialog({
                 estado_servicio: item.estado_servicio,
                 motivo_estado_servicio:
                   item.estado_servicio === 'realizado' ? null : item.motivo_estado_servicio.trim(),
+                nota:
+                  item.estado_servicio === 'realizado' && (description.trim() || notes.trim())
+                    ? {
+                        descripcion_tratamiento: description.trim() || null,
+                        observaciones: notes.trim() || null,
+                      }
+                    : null,
               })),
-              nota: { descripcion_tratamiento: description || null, observaciones: notes || null },
             }
           : undefined,
       )

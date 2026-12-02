@@ -93,11 +93,7 @@ export function BookingForm({
         item.cuenta.activo &&
         item.cuenta.roles.includes('estilista') &&
         item.admite_reservas &&
-        ids.every((id) =>
-          item.servicios.some(
-            (service) => String(service.id) === id && (service.pivot?.activo ?? true),
-          ),
-        ),
+        ids.every((id) => item.servicios.some((service) => String(service.id) === id)),
     )
   const eligibleEmployees = eligibleEmployeesFor(validIds)
   const internalEmployee = eligibleEmployees.find((item) => String(item.id) === stylistId)

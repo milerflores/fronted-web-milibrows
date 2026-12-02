@@ -29,7 +29,6 @@ export function mapService(service: ServiceDto): Service {
     price: Number(service.precio),
     duration: service.duracion_minutos,
     active: service.activo,
-    visible: service.visible_al_publico,
   }
 }
 
@@ -37,7 +36,6 @@ export function mapPublicStylist(stylist: PublicStylistDto): PublicStylist {
   return {
     id: String(stylist.id),
     name: stylist.nombre_completo,
-    specialty: stylist.cargo || undefined,
     imageUrl: stylist.imagen_url ? apiAssetUrl(stylist.imagen_url) : undefined,
     serviceIds: stylist.ids_servicios.map(String),
   }
@@ -46,30 +44,32 @@ export function mapPublicStylist(stylist: PublicStylistDto): PublicStylist {
 export function mapClient(client: ClientDto): Client {
   return {
     id: String(client.id),
-    dni: client.persona.dni ?? '',
+    documentTypeId: client.persona.id_tipo_documento,
+    documentTypeCode: client.persona.tipo_documento?.codigo ?? 'DNI',
+    documentNumber: client.persona.numero_documento ?? '',
     name: client.persona.nombre_completo,
     firstName: client.persona.nombre,
     paternalLastName: client.persona.apellido_paterno,
     maternalLastName: client.persona.apellido_materno ?? '',
     phone: client.persona.telefono ?? '',
     email: client.persona.correo_contacto ?? '',
-    preferences: client.preferencias ?? '',
-    active: client.activo,
+    accountActive: client.persona.usuario?.activo,
   }
 }
 
 export function profileClient(profile: ProfileDto): Client {
   return {
     id: String(profile.id_cliente ?? ''),
-    dni: profile.persona?.dni ?? '',
+    documentTypeId: profile.persona?.id_tipo_documento,
+    documentTypeCode: profile.persona?.tipo_documento?.codigo ?? 'DNI',
+    documentNumber: profile.persona?.numero_documento ?? '',
     name: profile.persona?.nombre_completo ?? '',
     firstName: profile.persona?.nombre ?? '',
     paternalLastName: profile.persona?.apellido_paterno ?? '',
     maternalLastName: profile.persona?.apellido_materno ?? '',
     phone: profile.persona?.telefono ?? '',
     email: profile.persona?.correo_contacto ?? '',
-    preferences: profile.persona?.cliente?.preferencias ?? '',
-    active: profile.persona?.cliente?.activo ?? true,
+    accountActive: profile.activo,
   }
 }
 
@@ -83,10 +83,10 @@ export function mapAppointment(cita: AppointmentDto): Appointment {
     stylistId: String(service.id_empleado),
     stylistName: service.estilista ?? `Estilista ${service.id_empleado}`,
     startTime: service.hora_inicio.slice(0, 5),
-    serviceName: service.nombre_servicio_acordado,
+    serviceName: service.nombre_servicio ?? `Servicio ${service.id_servicio}`,
     listPrice: Number(service.precio_lista),
     automaticDiscount: Number(service.monto_descuento_automatico),
-    agreedPrice: Number(service.precio_acordado),
+    agreedPrice: Number(service.precio_final),
     agreedDuration: service.duracion_minutos,
     result: service.estado_servicio,
     resultReason: service.motivo_estado_servicio ?? undefined,
@@ -97,13 +97,36 @@ export function mapAppointment(cita: AppointmentDto): Appointment {
           note: service.descuento_manual.nota ?? undefined,
         }
       : undefined,
+    note: service.nota
+      ? {
+          treatment: service.nota.descripcion_tratamiento ?? undefined,
+          observations: service.nota.observaciones ?? undefined,
+        }
+      : undefined,
   }))
   const stylistIds = [...new Set(services.map((s) => s.stylistId))]
   const stylistNames = [...new Set(services.map((s) => s.stylistName))]
 
+  const cancellationEvent = [...(cita.historial ?? [])]
+    .reverse()
+    .find((event) => event.tipo_cambio === 'cancelacion')
+  const latestRealEnd = cita.servicios
+    .map((s) => s.fecha_fin_real)
+    .filter((v): v is string => Boolean(v))
+    .sort()
+    .at(-1)
+  const notesSummary = services
+    .map((s) => {
+      const parts = [s.note?.treatment, s.note?.observations].filter(Boolean)
+      return parts.length ? `${s.serviceName}: ${parts.join(' · ')}` : ''
+    })
+    .filter(Boolean)
+    .join('\n')
+
   return {
     id: String(cita.id),
     clientId: String(cita.id_cliente),
+    levelName: cita.nivel?.nombre,
     stylistId: stylistIds[0] ?? '',
     stylistIds,
     stylistName: stylistNames.join(' · ') || 'Sin asignar',
@@ -111,11 +134,9 @@ export function mapAppointment(cita: AppointmentDto): Appointment {
     startTime: starts.time,
     startsAt,
     status: cita.estado === 'no_asistio' ? 'no asistió' : cita.estado,
-    cancellationReason: cita.motivo_cancelacion ?? undefined,
-    completedAt: cita.fecha_finalizacion ?? undefined,
-    completionNotes:
-      [cita.nota?.descripcion_tratamiento, cita.nota?.observaciones].filter(Boolean).join('\n') ||
-      undefined,
+    cancellationReason: cancellationEvent?.motivo ?? undefined,
+    completedAt: latestRealEnd,
+    completionNotes: notesSummary || undefined,
     events: cita.historial?.map((event) => ({
       type: event.tipo_cambio,
       date: event.fecha_creacion,
@@ -124,7 +145,9 @@ export function mapAppointment(cita: AppointmentDto): Appointment {
     client: cita.cliente
       ? {
           id: String(cita.id_cliente),
-          dni: cita.cliente.dni ?? '',
+          documentTypeId: cita.cliente.id_tipo_documento,
+          documentTypeCode: cita.cliente.tipo_documento?.codigo ?? 'DNI',
+          documentNumber: cita.cliente.numero_documento ?? '',
           name: cita.cliente.nombre_completo,
           firstName: cita.cliente.nombre,
           paternalLastName: cita.cliente.apellido_paterno,
@@ -140,7 +163,8 @@ export function mapAppointment(cita: AppointmentDto): Appointment {
       amount: Number(payment.importe),
       paidAt: payment.fecha_cobro,
       reference: payment.referencia_pago ?? undefined,
-      status: payment.estado,
+      status: payment.anulado ? 'anulado' : 'registrado',
+      annulmentReason: payment.anulacion?.motivo,
     })),
     totalRealized: Number(cita.total_realizado ?? 0),
     totalPaid: Number(cita.total_pagado ?? 0),
@@ -154,14 +178,13 @@ export async function getClientList(): Promise<Client[]> {
 
 function clientPayload(input: ClientInput) {
   return {
+    ...(input.documentTypeId !== undefined ? { id_tipo_documento: input.documentTypeId } : {}),
+    ...(input.documentNumber !== undefined ? { numero_documento: input.documentNumber.trim() } : {}),
     nombre: input.firstName.trim(),
     apellido_paterno: input.paternalLastName.trim(),
     apellido_materno: input.maternalLastName?.trim() || null,
     telefono: input.phone.trim() || null,
     correo_contacto: input.email.trim() || null,
-    preferencias: input.preferences?.trim() || null,
-    ...(input.dni !== undefined ? { dni: input.dni.trim() || null } : {}),
-    ...(input.active !== undefined ? { activo: input.active } : {}),
   }
 }
 
@@ -212,7 +235,6 @@ export async function updateClientSelfProfile(input: ClientInput): Promise<Clien
       apellido_materno: payload.apellido_materno,
       telefono: payload.telefono,
       correo_contacto: payload.correo_contacto,
-      preferencias: payload.preferencias,
     }),
   )
 }
@@ -221,6 +243,7 @@ export async function saveAppointment(input: {
   date: string
   services: { serviceId: string; stylistId: string; startTime: string }[]
   clientId?: string
+  origen?: 'web' | 'recepcion' | 'whatsapp' | 'otro'
 }): Promise<CreatedAppointment> {
   const appointment = mapAppointment(
     await resource<AppointmentDto>('/citas', 'POST', {
@@ -231,6 +254,7 @@ export async function saveAppointment(input: {
         hora_inicio: item.startTime,
       })),
       ...(input.clientId ? { id_cliente: Number(input.clientId) } : {}),
+      ...(input.origen ? { origen: input.origen } : {}),
     }),
   )
   return { appointment }

@@ -121,11 +121,6 @@ export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmen
               <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-4">
                 <div className="text-sm">
                   <span className="font-semibold text-graphite">{money.format(total)}</span>
-                  {item.status === 'completada' && item.pendingBalance > 0 && (
-                    <span className="ml-2 inline-flex items-center rounded-full bg-[#FAF0EA] px-2.5 py-0.5 text-xs font-semibold text-caramel-dark">
-                      Saldo {money.format(item.pendingBalance)}
-                    </span>
-                  )}
                 </div>
                 <button
                   className="api-secondary"
@@ -177,16 +172,12 @@ export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmen
             <span className="text-xs text-stone">Cita #{selected.id}</span>
           </div>
           <p className="text-sm text-stone">
-            {formatDateTimeLabel(selected.date, selected.startTime, { includeYear: true })} ·
-            Estilista: {selected.stylistName}
+            {formatDateTimeLabel(selected.date, selected.startTime, { includeYear: true })}
           </p>
           <ServiceResults services={selected.services} />
           {selected.payments.length > 0 && (
             <div className="my-4 rounded-card bg-sand p-4 text-sm">
-              <p className="font-semibold">
-                Pagado: S/ {selected.totalPaid.toFixed(2)} · Saldo pendiente: S/{' '}
-                {selected.pendingBalance.toFixed(2)}
-              </p>
+              <p className="font-semibold">Pagado: S/ {selected.totalPaid.toFixed(2)}</p>
             </div>
           )}
           {selected.cancellationReason && (

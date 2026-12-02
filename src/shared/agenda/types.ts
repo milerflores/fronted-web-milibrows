@@ -6,26 +6,26 @@ export type Actor =
 
 export interface Client {
   id: string
-  dni?: string
+  documentTypeId?: number
+  documentTypeCode?: string
+  documentNumber: string
   name: string
   firstName: string
   paternalLastName: string
   maternalLastName?: string
   phone: string
   email: string
-  preferences?: string
-  active?: boolean
+  accountActive?: boolean
 }
 
 export interface ClientInput {
-  dni?: string
+  documentTypeId?: number
+  documentNumber?: string
   firstName: string
   paternalLastName: string
   maternalLastName?: string
   phone: string
   email: string
-  preferences?: string
-  active?: boolean
 }
 
 export interface ClientRecordResult {
@@ -56,7 +56,6 @@ export interface Service {
   id: string
   description?: string
   imageUrl?: string
-  visible?: boolean
   name: string
   price: number
   duration: number
@@ -82,6 +81,10 @@ export interface AppointmentService {
     reason?: string
     note?: string
   }
+  note?: {
+    treatment?: string
+    observations?: string
+  }
 }
 
 export interface AppointmentPayment {
@@ -91,11 +94,13 @@ export interface AppointmentPayment {
   paidAt: string
   reference?: string
   status: 'registrado' | 'anulado'
+  annulmentReason?: string
 }
 
 export interface Appointment {
   id: string
   clientId: string
+  levelName?: string
   stylistId: string
   stylistIds: string[]
   stylistName: string

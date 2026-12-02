@@ -54,7 +54,8 @@ export function ClientsPage({ actor, data, notice, onOpen, onEdit, onNew }: Clie
   const visible = clients.filter(
     (client) =>
       normalized(client.name).includes(search) ||
-      ((client.dni ?? '').includes(query.trim()) && query.trim().length > 0) ||
+      (client.documentNumber.toLowerCase().includes(query.trim().toLowerCase()) &&
+        query.trim().length > 0) ||
       (digits.length > 0 && client.phone.replace(/\D/g, '').includes(digits)),
   )
 
@@ -132,9 +133,9 @@ export function ClientsPage({ actor, data, notice, onOpen, onEdit, onNew }: Clie
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate font-semibold text-graphite">{client.name}</p>
-                        {client.dni && (
+                        {client.documentNumber && (
                           <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-medium text-stone">
-                            DNI {client.dni}
+                            {client.documentTypeCode || 'DOC'} {client.documentNumber}
                           </span>
                         )}
                       </div>

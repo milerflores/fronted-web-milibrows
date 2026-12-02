@@ -15,6 +15,7 @@ import {
 import { restoreSession } from '../../shared/agenda/authService'
 import { formatDateTimeLabel, formatHumanDate } from '../../shared/agenda/dates'
 import { EmptyState, Feedback, Field, Modal, ServiceResults } from '../../shared/components/Forms'
+import { ChangePasswordSection } from '../../shared/components/ChangePasswordSection'
 import type { ClientInput } from '../../shared/agenda/types'
 
 const pointLabels: Record<string, string> = {
@@ -89,6 +90,17 @@ const tierThemes: Record<
     accentBorder: 'border-t-2 border-t-gold',
     tagline: 'Membresía exclusiva con el máximo beneficio del estudio.',
   },
+}
+
+function resolveTierCode(levelName?: string): TierCode {
+  const normalized = (levelName ?? '').toLowerCase()
+  if (normalized.includes('vip') || normalized.includes('diam') || normalized.includes('plat')) {
+    return 'vip'
+  }
+  if (normalized.includes('gold') || normalized.includes('oro')) {
+    return 'golden'
+  }
+  return 'glow'
 }
 
 function TierIcon({ code }: { code: TierCode }) {
@@ -209,15 +221,6 @@ function ProfileEditor({
           value={value.email}
           onChange={(event) => setValue({ ...value, email: event.target.value })}
         />
-        <label className="block text-sm font-semibold">
-          Preferencias para la atención
-          <textarea
-            className="api-input mt-2 min-h-28"
-            maxLength={2000}
-            value={value.preferences ?? ''}
-            onChange={(event) => setValue({ ...value, preferences: event.target.value })}
-          />
-        </label>
         <Feedback error={error} />
         <button disabled={busy} className="api-primary">
           {busy ? 'Guardando…' : 'Guardar datos'}
@@ -246,9 +249,7 @@ export function MyHomePage() {
     )
     .reverse()
 
-  const rawCode = loyalty.data?.nivel.codigo
-  const tierCode: TierCode =
-    rawCode === 'vip' || rawCode === 'golden' || rawCode === 'glow' ? rawCode : 'glow'
+  const tierCode: TierCode = resolveTierCode(loyalty.data?.nivel.nombre)
   const theme = tierThemes[tierCode]
   const initialLetter = (client?.name || profile.data?.correo || 'M').trim().charAt(0).toUpperCase()
   const discountValue = Number(loyalty.data?.nivel.porcentaje_descuento ?? 0)
@@ -515,12 +516,12 @@ export function MyHomePage() {
                   <div className="flex items-center gap-3">
                     <span
                       className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold capitalize ${
-                        payment.estado === 'registrado'
+                        !payment.anulado
                           ? 'bg-status-active-bg text-status-active-text'
                           : 'bg-status-inactive-bg text-status-inactive-text'
                       }`}
                     >
-                      {payment.estado}
+                      {payment.anulado ? 'anulado' : 'registrado'}
                     </span>
                     <strong className="whitespace-nowrap">S/ {payment.importe}</strong>
                   </div>
@@ -581,9 +582,7 @@ export function MyProfilePage() {
   const [notice, setNotice] = useState('')
   const client = profile.data ? profileClient(profile.data) : null
 
-  const rawCode = loyalty.data?.nivel.codigo
-  const tierCode: TierCode =
-    rawCode === 'vip' || rawCode === 'golden' || rawCode === 'glow' ? rawCode : 'glow'
+  const tierCode: TierCode = resolveTierCode(loyalty.data?.nivel.nombre)
   const theme = tierThemes[tierCode]
   const initialLetter = (client?.name || profile.data?.correo || 'M').trim().charAt(0).toUpperCase()
   const discountValue = Number(loyalty.data?.nivel.porcentaje_descuento ?? 0)
@@ -648,8 +647,10 @@ export function MyProfilePage() {
               <h2 className="font-display text-2xl">Mis datos personales</h2>
               <dl className="mt-6 grid gap-5 text-sm sm:grid-cols-2">
                 <div className="rounded-card bg-ivory p-4">
-                  <dt className="text-xs font-medium text-stone">DNI</dt>
-                  <dd className="mt-1 font-semibold">{client.dni || 'Sin registrar'}</dd>
+                  <dt className="text-xs font-medium text-stone">
+                    {client.documentTypeCode || 'Documento'}
+                  </dt>
+                  <dd className="mt-1 font-semibold">{client.documentNumber || 'Sin registrar'}</dd>
                 </div>
                 <div className="rounded-card bg-ivory p-4">
                   <dt className="text-xs font-medium text-stone">Correo de acceso</dt>
@@ -664,13 +665,9 @@ export function MyProfilePage() {
                   <dd className="mt-1 break-all font-semibold">{client.email || 'Sin registrar'}</dd>
                 </div>
               </dl>
-              <div className="mt-5 rounded-card bg-sand p-4 text-sm">
-                <p className="text-xs font-semibold text-stone">Preferencias para la atención</p>
-                <p className="mt-1.5 whitespace-pre-wrap">
-                  {client.preferences || 'Aún no registraste preferencias para tus atenciones.'}
-                </p>
-              </div>
             </section>
+
+            <ChangePasswordSection className="mt-6" />
           </>
         )}
 

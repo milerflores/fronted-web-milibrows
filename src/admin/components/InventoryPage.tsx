@@ -302,6 +302,7 @@ function AssignSupplyModal({
   const [supplyId, setSupplyId] = useState(String(supplies[0]?.id ?? ''))
   const [employeeId, setEmployeeId] = useState(String(stylists[0]?.id ?? ''))
   const [quantity, setQuantity] = useState('1')
+  const [observation, setObservation] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const saving = useRef(false)
@@ -313,10 +314,10 @@ function AssignSupplyModal({
     setBusy(true)
     setError('')
     try {
-      await resource('/inventario/asignaciones', 'POST', {
-        id_insumo: Number(supplyId),
+      await resource('/inventario/entregas', 'POST', {
         id_empleado: Number(employeeId),
-        cantidad_entregada: Number(quantity),
+        observacion: observation.trim() || null,
+        items: [{ id_insumo: Number(supplyId), cantidad: Number(quantity) }],
       })
       onSaved()
     } catch (cause) {
@@ -376,6 +377,13 @@ function AssignSupplyModal({
           value={quantity}
           onChange={(event) => setQuantity(event.target.value)}
         />
+        <Field
+          label="Observación (opcional)"
+          maxLength={255}
+          disabled={busy}
+          value={observation}
+          onChange={(event) => setObservation(event.target.value)}
+        />
         <Feedback error={error} />
         <button className="api-primary" disabled={busy}>
           {busy ? 'Entregando…' : 'Registrar entrega'}
@@ -430,11 +438,34 @@ export function InventoryPage({ isAdmin }: { isAdmin: boolean }) {
     setSupplyEditor(record)
   }
 
-  async function markExhausted(id: number) {
+  async function markExhausted(idMovimiento: number) {
     setActionError('')
     try {
-      await resource(`/inventario/asignaciones/${id}/agotar`, 'POST')
+      await resource(`/inventario/asignaciones/${idMovimiento}/agotar`, 'POST')
       setNotice('Asignación marcada como agotada.')
+      assignments.reload()
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'No se pudo actualizar la asignación.')
+    }
+  }
+
+  async function returnAssignment(idMovimiento: number) {
+    setActionError('')
+    try {
+      await resource(`/inventario/asignaciones/${idMovimiento}/devolver`, 'POST', {})
+      setNotice('Insumo devuelto y stock repuesto.')
+      assignments.reload()
+      supplies.reload()
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'No se pudo registrar la devolución.')
+    }
+  }
+
+  async function markLost(idMovimiento: number) {
+    setActionError('')
+    try {
+      await resource(`/inventario/asignaciones/${idMovimiento}/marcar-perdido`, 'POST')
+      setNotice('Asignación marcada como perdida.')
       assignments.reload()
     } catch (cause) {
       setActionError(cause instanceof Error ? cause.message : 'No se pudo actualizar la asignación.')
@@ -558,7 +589,7 @@ export function InventoryPage({ isAdmin }: { isAdmin: boolean }) {
                     <span className="capitalize">{mov.tipo_movimiento}</span>
                   </p>
                   <p className="mt-1 text-stone">
-                    {mov.motivo} · Saldo: {mov.existencias_antes} → {mov.existencias_despues}
+                    {mov.motivo} · Saldo: {mov.existencias_despues}
                   </p>
                 </div>
                 <strong>
@@ -582,31 +613,59 @@ export function InventoryPage({ isAdmin }: { isAdmin: boolean }) {
             onRetry={assignments.reload}
           />
           <div className="divide-y divide-line">
-            {(assignments.data ?? []).map((item) => (
-              <article
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-4 py-4 text-sm"
-              >
-                <div>
-                  <p className="font-semibold">
-                    {item.insumo?.nombre ?? `Insumo #${item.id_insumo}`} · {item.cantidad_entregada}{' '}
-                    u
-                  </p>
-                  <p className="mt-1 text-stone">
-                    {item.empleado?.nombre_completo ? `${item.empleado.nombre_completo} · ` : ''}
-                    {item.estado === 'en_uso' ? 'En uso' : 'Agotado'}
-                  </p>
-                </div>
-                {item.estado === 'en_uso' && (
-                  <button
-                    className="api-secondary"
-                    onClick={() => void markExhausted(item.id)}
-                  >
-                    Marcar agotado
-                  </button>
-                )}
-              </article>
-            ))}
+            {(assignments.data ?? []).map((item) => {
+              const statusLabel =
+                item.estado === 'en_uso'
+                  ? 'En uso'
+                  : item.estado === 'agotado'
+                    ? 'Agotado'
+                    : item.estado === 'devuelto'
+                      ? 'Devuelto'
+                      : 'Perdido'
+              return (
+                <article
+                  key={item.id_movimiento}
+                  className="flex flex-wrap items-center justify-between gap-4 py-4 text-sm"
+                >
+                  <div>
+                    <p className="font-semibold">
+                      {item.insumo?.nombre ?? `Insumo #${item.id_insumo}`} ·{' '}
+                      {item.cantidad_entregada} u
+                    </p>
+                    <p className="mt-1 text-stone">
+                      {item.empleado?.nombre_completo ? `${item.empleado.nombre_completo} · ` : ''}
+                      {statusLabel}
+                    </p>
+                  </div>
+                  {item.estado === 'en_uso' && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        className="api-secondary"
+                        onClick={() => void markExhausted(item.id_movimiento)}
+                      >
+                        Marcar agotado
+                      </button>
+                      {isAdmin && (
+                        <>
+                          <button
+                            className="api-secondary"
+                            onClick={() => void returnAssignment(item.id_movimiento)}
+                          >
+                            Devolver
+                          </button>
+                          <button
+                            className="api-secondary text-caramel-dark"
+                            onClick={() => void markLost(item.id_movimiento)}
+                          >
+                            Perdido
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </article>
+              )
+            })}
           </div>
           {!assignments.loading && (assignments.data?.length ?? 0) === 0 && (
             <p className="text-sm text-stone">No hay asignaciones registradas.</p>

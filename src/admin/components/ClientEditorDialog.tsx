@@ -23,14 +23,13 @@ export function ClientEditorDialog({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const savingRef = useRef(false)
   const [value, setValue] = useState<ClientInput>({
-    dni: client?.dni ?? '',
+    documentTypeId: client?.documentTypeId ?? 1,
+    documentNumber: client?.documentNumber ?? '',
     firstName: client?.firstName ?? '',
     paternalLastName: client?.paternalLastName ?? '',
     maternalLastName: client?.maternalLastName ?? '',
     phone: client?.phone ?? '',
     email: client?.email ?? '',
-    preferences: client?.preferences ?? '',
-    active: client?.active ?? true,
   })
   const [errors, setErrors] = useState<Partial<Record<keyof ClientInput, string>>>({})
   const [generalError, setGeneralError] = useState('')
@@ -57,13 +56,13 @@ export function ClientEditorDialog({
         cause instanceof AgendaOperationError &&
         cause.field &&
         [
-          'dni',
+          'documentTypeId',
+          'documentNumber',
           'firstName',
           'paternalLastName',
           'maternalLastName',
           'phone',
           'email',
-          'preferences',
         ].includes(cause.field)
       )
         setErrors({ [cause.field]: cause.message })
@@ -147,7 +146,6 @@ export function ClientEditorDialog({
             }}
             errors={errors}
             excludeClientId={client?.id}
-            showPreferences
           />
           {generalError && (
             <p

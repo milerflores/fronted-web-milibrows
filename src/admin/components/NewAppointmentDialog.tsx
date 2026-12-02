@@ -26,17 +26,20 @@ export function NewAppointmentDialog({
   const [busy, setBusy] = useState(false)
   const [internal, setInternal] = useState(false)
   const [value, setValue] = useState<ClientInput>({
+    documentTypeId: 1,
+    documentNumber: '',
     firstName: '',
     paternalLastName: '',
     maternalLastName: '',
-    dni: '',
     phone: '',
     email: '',
   })
   const records = new Map((clients.data ?? []).map(mapClient).map((client) => [client.id, client]))
   if (preferredClient) records.set(preferredClient.id, preferredClient)
   const matches = [...records.values()].filter((item) =>
-    `${item.name} ${item.dni} ${item.phone}`.toLowerCase().includes(search.toLowerCase()),
+    `${item.name} ${item.documentNumber} ${item.phone}`
+      .toLowerCase()
+      .includes(search.toLowerCase()),
   )
 
   return (
@@ -79,7 +82,9 @@ export function NewAppointmentDialog({
                 <option value="">Seleccionar cliente</option>
                 {matches.map((client) => (
                   <option value={client.id} key={client.id}>
-                    {client.name} {client.dni && `· ${client.dni}`}
+                    {client.name}{' '}
+                    {client.documentNumber &&
+                      `· ${client.documentTypeCode || 'DOC'} ${client.documentNumber}`}
                   </option>
                 ))}
               </select>

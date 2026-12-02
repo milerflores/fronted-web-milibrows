@@ -160,12 +160,12 @@ export function ClientProfileDialog({
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 border-t border-line pt-4">
-                  <p className="detail-label">Preferencias para la atención</p>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-stone">
-                    {client.preferences || 'Sin preferencias registradas.'}
-                  </p>
-                </div>
+                {client.documentNumber && (
+                  <div className="mt-4 border-t border-line pt-4">
+                    <p className="detail-label">{client.documentTypeCode || 'Documento'}</p>
+                    <p className="mt-1 text-sm text-stone">{client.documentNumber}</p>
+                  </div>
+                )}
               </section>
               {actor.role !== 'estilista' && (
                 <div className="flex flex-wrap gap-3">

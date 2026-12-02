@@ -401,14 +401,15 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
                     timeStyle: 'short',
                     timeZone: 'America/Lima',
                   }).format(new Date(payment.fecha_cobro))}{' '}
-                  · {payment.estado}
+                  · {payment.anulado ? 'anulado' : 'registrado'}
                   {payment.referencia_pago ? ` · Ref. ${payment.referencia_pago}` : ''}
+                  {payment.anulacion?.motivo ? ` · Motivo: ${payment.anulacion.motivo}` : ''}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold capitalize ${
-                    payment.estado === 'registrado'
+                    !payment.anulado
                       ? 'bg-status-active-bg text-status-active-text'
                       : 'bg-status-inactive-bg text-status-inactive-text'
                   }`}
@@ -416,15 +417,15 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
                   <span
                     aria-hidden="true"
                     className={`size-1.5 rounded-full ${
-                      payment.estado === 'registrado'
+                      !payment.anulado
                         ? 'bg-status-active-dot'
                         : 'bg-status-inactive-dot'
                     }`}
                   />
-                  {payment.estado}
+                  {payment.anulado ? 'anulado' : 'registrado'}
                 </span>
                 <strong className="whitespace-nowrap">{money.format(Number(payment.importe))}</strong>
-                {payment.estado === 'registrado' && (
+                {!payment.anulado && (
                   <button className="api-secondary" onClick={() => setVoiding(payment)}>
                     Anular
                   </button>

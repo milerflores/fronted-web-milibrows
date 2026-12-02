@@ -122,7 +122,7 @@ function ManualDiscountModal({
         <Field
           label="Monto del descuento manual (S/)"
           type="number"
-          min="0"
+          min="0.01"
           max={String(maxDiscount)}
           step="0.01"
           required
@@ -294,8 +294,8 @@ export function AppointmentDialog({
           <dd className="mt-2 font-semibold">{appointment.stylistName}</dd>
         </div>
         <div>
-          <dt className="text-stone">DNI</dt>
-          <dd className="mt-2">{client?.dni || 'Sin registrar'}</dd>
+          <dt className="text-stone">{client?.documentTypeCode || 'Documento'}</dt>
+          <dd className="mt-2">{client?.documentNumber || 'Sin registrar'}</dd>
         </div>
         <div>
           <dt className="text-stone">Contacto</dt>

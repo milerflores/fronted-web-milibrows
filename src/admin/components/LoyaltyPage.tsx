@@ -64,7 +64,7 @@ function PointAdjustmentModal({
             {clients.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.persona.nombre_completo}
-                {item.persona.dni ? ` · ${item.persona.dni}` : ''}
+                {item.persona.numero_documento ? ` · ${item.persona.numero_documento}` : ''}
               </option>
             ))}
           </select>
@@ -163,25 +163,44 @@ function ReasonEditor({
   )
 }
 
+function levelPreviewStyle(name: string): string {
+  const lower = name.toLowerCase()
+  if (lower.includes('vip') || lower.includes('diam') || lower.includes('plat')) {
+    return 'bg-gradient-to-r from-black to-[#342B1D] text-champagne'
+  }
+  if (lower.includes('gold') || lower.includes('oro')) {
+    return 'bg-gradient-to-r from-[#B8925A] to-[#7C5A30] text-ivory'
+  }
+  return 'bg-gradient-to-r from-[#DCE3CE] to-[#F5E9C8] text-black'
+}
+
 function LevelEditor({
   initial,
   initialRate,
+  onReload,
 }: {
   initial: LevelDto[]
   initialRate: string
+  onReload: () => void
 }) {
   const [levels, setLevels] = useState(initial)
   const [rate, setRate] = useState(initialRate)
+  const [newName, setNewName] = useState('')
+  const [newPoints, setNewPoints] = useState('')
+  const [newDiscount, setNewDiscount] = useState('')
+  const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const saving = useRef(false)
+
   function change(index: number, value: Partial<LevelDto>) {
     setLevels((current) =>
       current.map((item, position) => (index === position ? { ...item, ...value } : item)),
     )
   }
-  async function submit(event: FormEvent) {
+
+  async function saveRate(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
     saving.current = true
@@ -189,62 +208,172 @@ function LevelEditor({
     setError('')
     setNotice('')
     try {
-      const result = await request<{ datos: LevelDto[]; monto_por_punto: string }>(
-        '/fidelizacion/niveles',
-        'PUT',
-        {
-          monto_por_punto: rate,
-          niveles: levels.map((level) => ({
-            codigo: level.codigo,
-            nombre: level.nombre.trim(),
-            puntos_minimos: Number(level.puntos_minimos),
-            porcentaje_descuento: level.porcentaje_descuento,
-            activo: level.activo,
-          })),
-        },
-      )
-      setLevels(result.datos)
-      setRate(result.monto_por_punto)
-      setNotice('Niveles y tasa de puntos guardados.')
+      await resource('/configuracion/estudio', 'PUT', { monto_por_punto: rate })
+      setNotice('Tasa de puntos guardada.')
+      onReload()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudieron guardar los niveles.')
+      setError(cause instanceof Error ? cause.message : 'No se pudo guardar la tasa.')
     } finally {
       saving.current = false
       setBusy(false)
     }
   }
+
+  async function saveLevel(level: LevelDto) {
+    if (saving.current) return
+    saving.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const updated = await resource<LevelDto>(`/fidelizacion/niveles/${level.id}`, 'PATCH', {
+        nombre: level.nombre.trim(),
+        puntos_minimos: Number(level.puntos_minimos),
+        porcentaje_descuento: level.porcentaje_descuento,
+        activo: level.activo,
+      })
+      setLevels((current) =>
+        current
+          .map((item) => (item.id === updated.id ? updated : item))
+          .sort((a, b) => a.puntos_minimos - b.puntos_minimos),
+      )
+      setNotice(`Nivel «${updated.nombre}» guardado.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo guardar el nivel.')
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
+  async function deleteLevel(level: LevelDto) {
+    if (saving.current) return
+    saving.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await request(`/fidelizacion/niveles/${level.id}`, 'DELETE')
+      setLevels((current) => current.filter((item) => item.id !== level.id))
+      setNotice(`Nivel «${level.nombre}» eliminado.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo eliminar el nivel.')
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
+  async function createLevel(event: FormEvent) {
+    event.preventDefault()
+    if (saving.current) return
+    saving.current = true
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const created = await resource<LevelDto>('/fidelizacion/niveles', 'POST', {
+        nombre: newName.trim(),
+        puntos_minimos: Number(newPoints),
+        porcentaje_descuento: newDiscount,
+        activo: true,
+      })
+      setLevels((current) =>
+        [...current, created].sort((a, b) => a.puntos_minimos - b.puntos_minimos),
+      )
+      setNewName('')
+      setNewPoints('')
+      setNewDiscount('')
+      setAdding(false)
+      setNotice(`Nivel «${created.nombre}» creado.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo crear el nivel.')
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
   return (
-    <form onSubmit={submit} className="mt-6 space-y-5">
+    <div className="mt-6 space-y-5">
       <p className="text-sm text-stone">
-        Glow es el nivel inicial permanente (0 puntos). Configura el mínimo de puntos y activa
-        Golden o VIP cuando desees habilitarlos.
+        El nivel con 0 puntos mínimos es el nivel inicial permanente. Puedes editar, desactivar o
+        agregar nuevos niveles ordenados por puntos mínimos.
       </p>
+      <form onSubmit={saveRate} className="flex flex-wrap items-end gap-4">
+        <div className="min-w-[240px] flex-1">
+          <Field
+            label="Monto en soles por cada punto ganado"
+            type="number"
+            min="0.01"
+            max="9999999999.99"
+            step="0.01"
+            required
+            disabled={busy}
+            value={rate}
+            onChange={(event) => setRate(event.target.value)}
+          />
+        </div>
+        <button className="api-primary" disabled={busy}>
+          {busy ? 'Guardando…' : 'Guardar tasa'}
+        </button>
+        <button
+          type="button"
+          className="api-secondary"
+          disabled={busy}
+          onClick={() => setAdding((v) => !v)}
+        >
+          {adding ? 'Cancelar nuevo nivel' : 'Nuevo nivel'}
+        </button>
+      </form>
+      {adding && (
+        <form onSubmit={createLevel} className="rounded-card border border-line bg-ivory p-5 space-y-4">
+          <h3 className="font-semibold">Agregar nivel de fidelización</h3>
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field
+              label="Nombre"
+              required
+              maxLength={100}
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+            />
+            <Field
+              label="Puntos mínimos"
+              type="number"
+              min="1"
+              max="1000000000"
+              step="1"
+              required
+              value={newPoints}
+              onChange={(event) => setNewPoints(event.target.value)}
+            />
+            <Field
+              label="Descuento (%)"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              required
+              value={newDiscount}
+              onChange={(event) => setNewDiscount(event.target.value)}
+            />
+          </div>
+          <button className="api-primary" disabled={busy}>
+            {busy ? 'Creando…' : 'Crear nivel'}
+          </button>
+        </form>
+      )}
       <fieldset disabled={busy} className="space-y-5">
-        <Field
-          label="Monto en soles por cada punto ganado"
-          type="number"
-          min="0.01"
-          max="9999999999.99"
-          step="0.01"
-          required
-          value={rate}
-          onChange={(event) => setRate(event.target.value)}
-        />
         {levels.map((level, index) => {
-          const previewStyle =
-            level.codigo === 'vip'
-              ? 'bg-gradient-to-r from-black to-[#342B1D] text-champagne'
-              : level.codigo === 'golden'
-                ? 'bg-gradient-to-r from-[#B8925A] to-[#7C5A30] text-ivory'
-                : 'bg-gradient-to-r from-[#DCE3CE] to-[#F5E9C8] text-black'
+          const isInitial = level.puntos_minimos === 0
           return (
-            <section key={level.codigo} className="rounded-card border border-line p-5">
+            <section key={level.id} className="rounded-card border border-line p-5">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span
-                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tracking-wide uppercase ${previewStyle}`}
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold tracking-wide uppercase ${levelPreviewStyle(level.nombre)}`}
                   >
-                    {level.nombre || level.codigo}
+                    {level.nombre}
                   </span>
                   <span className="text-xs text-stone">
                     {level.puntos_minimos} pts · {Number(level.porcentaje_descuento || 0)}% desc.
@@ -270,17 +399,17 @@ function LevelEditor({
                 <Field
                   label="Nombre visible"
                   required
-                  maxLength={255}
+                  maxLength={100}
                   value={level.nombre}
                   onChange={(event) => change(index, { nombre: event.target.value })}
                 />
                 <Field
                   label="Puntos mínimos"
                   type="number"
-                  min={level.codigo === 'glow' ? '0' : level.activo ? '1' : '0'}
+                  min={isInitial ? '0' : '1'}
                   max="1000000000"
                   step="1"
-                  disabled={level.codigo === 'glow'}
+                  disabled={isInitial}
                   required
                   value={String(level.puntos_minimos)}
                   onChange={(event) =>
@@ -298,24 +427,43 @@ function LevelEditor({
                   onChange={(event) => change(index, { porcentaje_descuento: event.target.value })}
                 />
               </div>
-              <label className="mt-4 flex items-center gap-3 text-sm">
-                <input
-                  type="checkbox"
-                  disabled={level.codigo === 'glow'}
-                  checked={level.activo}
-                  onChange={(event) => change(index, { activo: event.target.checked })}
-                />
-                Nivel activo
-              </label>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <label className="flex items-center gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    disabled={isInitial}
+                    checked={level.activo}
+                    onChange={(event) => change(index, { activo: event.target.checked })}
+                  />
+                  Nivel activo
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="api-secondary"
+                    disabled={busy}
+                    onClick={() => void saveLevel(level)}
+                  >
+                    Guardar cambios
+                  </button>
+                  {!isInitial && (
+                    <button
+                      type="button"
+                      className="api-secondary text-caramel-dark"
+                      disabled={busy}
+                      onClick={() => void deleteLevel(level)}
+                    >
+                      Eliminar
+                    </button>
+                  )}
+                </div>
+              </div>
             </section>
           )
         })}
       </fieldset>
       <Feedback error={error} notice={notice} />
-      <button className="api-primary" disabled={busy}>
-        {busy ? 'Guardando…' : 'Guardar niveles'}
-      </button>
-    </form>
+    </div>
   )
 }
 
@@ -354,7 +502,14 @@ export function LoyaltyPage() {
           }}
         />
         {levels.data && config.data && (
-          <LevelEditor initial={levels.data} initialRate={config.data.monto_por_punto} />
+          <LevelEditor
+            initial={levels.data}
+            initialRate={config.data.monto_por_punto}
+            onReload={() => {
+              levels.reload()
+              config.reload()
+            }}
+          />
         )}
       </section>
       <section className="api-panel">

@@ -25,7 +25,6 @@ function ServiceEditor({
   const [price, setPrice] = useState(record?.precio ?? '')
   const [duration, setDuration] = useState(String(record?.duracion_minutos ?? 30))
   const [active, setActive] = useState(record?.activo ?? true)
-  const [visible, setVisible] = useState(record?.visible_al_publico ?? true)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -49,7 +48,6 @@ function ServiceEditor({
       data.set('precio', price)
       data.set('duracion_minutos', duration)
       data.set('activo', active ? '1' : '0')
-      data.set('visible_al_publico', visible ? '1' : '0')
       if (image) data.set('imagen', image)
       if (removeImage) data.set('eliminar_imagen', '1')
       if (record) data.set('_method', 'PATCH')
@@ -189,14 +187,6 @@ function ServiceEditor({
             />
             Servicio activo
           </label>
-          <label className="flex items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              checked={visible}
-              onChange={(event) => setVisible(event.target.checked)}
-            />
-            Visible en el portal de clientes
-          </label>
           <Feedback error={error} />
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <button className="api-primary" disabled={busy}>
@@ -309,9 +299,6 @@ export function CatalogPage() {
                   )}
                   <p className="mt-2 text-sm text-stone">
                     {item.duracion_minutos} min · S/ {item.precio}
-                  </p>
-                  <p className="mt-1 text-xs text-stone">
-                    {item.visible_al_publico ? 'Visible al público' : 'Solo uso interno'}
                   </p>
                 </div>
               </div>

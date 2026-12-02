@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { request } from '../../shared/api/http'
+import { useApi } from '../../shared/api/useApi'
+import type { DocumentTypeDto } from '../../shared/api/types'
 import { signIn } from '../../shared/agenda/authService'
 import type { Session } from '../../shared/agenda/authService'
 import { Feedback, Field } from '../../shared/components/Forms'
@@ -14,10 +16,12 @@ export function ClientAccessPage({
   mode: 'login' | 'registro'
   onSignedIn: (session: Session) => void
 }) {
+  const docTypes = useApi<DocumentTypeDto[]>(mode === 'registro' ? '/tipos-documento' : null)
   const [firstName, setFirstName] = useState('')
   const [paternalLastName, setPaternalLastName] = useState('')
   const [maternalLastName, setMaternalLastName] = useState('')
-  const [dni, setDni] = useState('')
+  const [selectedDocTypeId, setSelectedDocTypeId] = useState<string>('')
+  const [documentNumber, setDocumentNumber] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -26,6 +30,13 @@ export function ClientAccessPage({
   const [created, setCreated] = useState(false)
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
+
+  const types = docTypes.data ?? []
+  const defaultType = types.find((t) => t.codigo === 'DNI') ?? types[0]
+  const currentTypeId = selectedDocTypeId || (defaultType ? String(defaultType.id) : '')
+  const currentType = types.find((t) => String(t.id) === currentTypeId) ?? defaultType
+  const isDni = !currentType || currentType.codigo === 'DNI'
+
   async function register(event: FormEvent) {
     event.preventDefault()
     if (savingRef.current) return
@@ -39,10 +50,11 @@ export function ClientAccessPage({
     try {
       if (!created) {
         await request('/acceso/registro', 'POST', {
+          id_tipo_documento: Number(currentTypeId || 1),
+          numero_documento: documentNumber.trim(),
           nombre: firstName.trim(),
           apellido_paterno: paternalLastName.trim(),
           apellido_materno: maternalLastName.trim() || null,
-          dni,
           telefono: phone.trim() || null,
           correo: email.trim(),
           contrasena: password,
@@ -102,18 +114,39 @@ export function ClientAccessPage({
                   onChange={(event) => setMaternalLastName(event.target.value)}
                 />
               </div>
-              <Field
-                label="DNI"
-                inputMode="numeric"
-                pattern="[0-9]{8}"
-                minLength={8}
-                maxLength={8}
-                required
-                value={dni}
-                onChange={(event) => setDni(event.target.value)}
-              />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <label className="block text-sm font-semibold">
+                  Tipo de documento
+                  <select
+                    className="api-input mt-2"
+                    value={currentTypeId}
+                    onChange={(event) => setSelectedDocTypeId(event.target.value)}
+                    required
+                  >
+                    {types.length > 0 ? (
+                      types.map((t) => (
+                        <option key={t.id} value={String(t.id)}>
+                          {t.codigo} — {t.nombre}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="1">DNI</option>
+                    )}
+                  </select>
+                </label>
+                <Field
+                  label="Número de documento"
+                  inputMode={isDni ? 'numeric' : 'text'}
+                  pattern={isDni ? '[0-9]{8}' : undefined}
+                  minLength={isDni ? 8 : 6}
+                  maxLength={isDni ? 8 : 20}
+                  required
+                  value={documentNumber}
+                  onChange={(event) => setDocumentNumber(event.target.value)}
+                />
+              </div>
               <p className="text-sm text-stone">
-                Si ya tienes una ficha en el estudio, tu DNI permitirá conservar tu historial y
+                Si ya tienes una ficha en el estudio, tu documento permitirá conservar tu historial y
                 beneficios.
               </p>
               <Field

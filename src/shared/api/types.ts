@@ -1,13 +1,22 @@
+export interface DocumentTypeDto {
+  id: number
+  codigo: string
+  nombre: string
+  activo: boolean
+}
+
 export interface PersonDto {
   id: number
-  dni: string | null
+  id_tipo_documento: number
+  tipo_documento?: DocumentTypeDto | null
+  numero_documento: string
   nombre: string
   apellido_paterno: string
   apellido_materno: string | null
   nombre_completo: string
   telefono: string | null
   correo_contacto: string | null
-  cliente?: { preferencias: string | null; activo?: boolean }
+  usuario?: { id: number; correo: string; activo: boolean } | null
 }
 
 export interface ProfileDto {
@@ -29,13 +38,11 @@ export interface ServiceDto {
   precio: string
   duracion_minutos: number
   activo: boolean
-  visible_al_publico: boolean
 }
 
 export interface PublicStylistDto {
   id: number
   nombre_completo: string
-  cargo: string
   imagen_url: string | null
   ids_servicios: number[]
 }
@@ -48,24 +55,37 @@ export interface ManualDiscountDto {
   fecha_creacion: string
 }
 
+export interface ServiceNoteDto {
+  descripcion_tratamiento: string | null
+  observaciones: string | null
+  fecha_creacion?: string
+  fecha_actualizacion?: string
+}
+
 export interface AppointmentServiceDto {
   id: number
   id_cita?: number
   id_servicio: number
+  nombre_servicio?: string | null
   id_empleado: number
   estilista?: string | null
-  id_nivel?: number | null
-  nombre_servicio_acordado: string
   precio_lista: string
   monto_descuento_automatico: string
-  precio_acordado: string
+  precio_final: string
   duracion_minutos: number
   hora_inicio: string
   fecha_inicio_real?: string | null
-  fecha_finalizacion?: string | null
+  fecha_fin_real?: string | null
   estado_servicio: 'pendiente' | 'en_proceso' | 'realizado' | 'cancelado' | 'no_realizado'
   motivo_estado_servicio: string | null
   descuento_manual?: ManualDiscountDto | null
+  nota?: ServiceNoteDto | null
+}
+
+export interface PaymentAnnulmentDto {
+  id_usuario: number
+  motivo: string
+  fecha_creacion: string
 }
 
 export interface AppointmentPaymentDto {
@@ -75,34 +95,41 @@ export interface AppointmentPaymentDto {
   importe: string
   fecha_cobro: string
   referencia_pago: string | null
-  estado: 'registrado' | 'anulado'
+  anulado: boolean
+  anulacion?: PaymentAnnulmentDto | null
 }
 
 export interface AppointmentDto {
   id: number
   id_cliente: number
+  id_nivel?: number | null
+  nivel?: { id: number; nombre: string; porcentaje_descuento: string } | null
   fecha: string
   fecha_inicio: string | null
   fecha_fin: string | null
-  fecha_finalizacion: string | null
-  origen?: string
+  origen?: 'web' | 'recepcion' | 'whatsapp' | 'otro'
   estado: 'confirmada' | 'completada' | 'cancelada' | 'no_asistio'
   numero_revision?: number
-  motivo_cancelacion: string | null
   servicios: AppointmentServiceDto[]
   cobros?: AppointmentPaymentDto[]
   total_realizado?: string
   total_pagado?: string
   saldo_pendiente?: string
   cliente?: PersonDto
-  nota?: { descripcion_tratamiento: string | null; observaciones: string | null } | null
-  historial?: { tipo_cambio: string; fecha_creacion: string; motivo: string | null }[]
+  historial?: {
+    id?: number
+    id_usuario_responsable?: number | null
+    numero_revision?: number
+    tipo_cambio: string
+    fecha_creacion: string
+    motivo: string | null
+  }[]
 }
 
 export interface ClientDto {
   id: number
-  preferencias: string | null
-  activo: boolean
+  id_persona?: number
+  fecha_creacion?: string
   persona: PersonDto
 }
 
@@ -112,15 +139,34 @@ export interface ScheduleDto {
   hora_fin: string
 }
 
+export interface StudioClosureDto {
+  id: number
+  fecha: string
+  hora_inicio: string | null
+  hora_fin: string | null
+  motivo: string
+  fecha_creacion: string
+}
+
+export interface EmployeeAbsenceDto {
+  id: number
+  id_empleado: number
+  fecha_inicio: string
+  fecha_fin: string
+  motivo: string
+  fecha_creacion: string
+}
+
 export interface EmployeeDto {
   id: number
-  cargo: string
   activo: boolean
   admite_reservas: boolean
   imagen_url?: string | null
   cuenta: ProfileDto
-  jornada: ScheduleDto[]
-  servicios: (ServiceDto & { pivot?: { activo: boolean } })[]
+  horarios: ScheduleDto[]
+  servicios: ServiceDto[]
+  ausencias?: EmployeeAbsenceDto[]
+  entregas?: SupplyDeliveryDto[]
 }
 
 export interface AvailabilityDto {
@@ -131,10 +177,8 @@ export interface AvailabilityDto {
 }
 
 export interface LevelDto {
-  id?: number
-  codigo: 'glow' | 'golden' | 'vip'
+  id: number
   nombre: string
-  orden?: number
   puntos_minimos: number
   porcentaje_descuento: string
   activo: boolean
@@ -157,7 +201,6 @@ export interface LoyaltyDto {
   nivel: LevelDto
   siguiente_nivel: {
     id: number
-    codigo: string
     nombre: string
     puntos_minimos: number
     porcentaje_descuento: string
@@ -175,10 +218,20 @@ export interface DiscountReasonDto {
   activo: boolean
 }
 
+export interface NotificationChannelDto {
+  id: number
+  codigo: 'correo' | 'whatsapp' | 'sms'
+  nombre: string
+  activo: boolean
+}
+
+export interface NotificationsConfigDto {
+  anticipacion_recordatorio_min: number
+  canales: NotificationChannelDto[]
+}
+
 export interface StudioConfigDto {
   id: number
-  nombre_estudio: string
-  canal_notificacion: 'correo' | null
   anticipacion_recordatorio_min: number
   monto_por_punto: string
 }
@@ -190,7 +243,8 @@ export interface ClientPaymentDto {
   importe: string
   fecha_cobro: string
   referencia_pago: string | null
-  estado: 'registrado' | 'anulado'
+  anulado: boolean
+  anulacion?: PaymentAnnulmentDto | null
   metodo?: { id: number; codigo: string; nombre: string }
   cita?: { id: number; id_cliente?: number; fecha: string; estado: string }
 }
@@ -228,10 +282,8 @@ export interface InventoryMovementDto {
   id: number
   id_insumo: number
   id_usuario_creador: number
-  id_asignacion: number | null
   tipo_movimiento: 'entrada' | 'salida' | 'devolucion' | 'ajuste'
   variacion_cantidad: number
-  existencias_antes: number
   existencias_despues: number
   motivo: string
   fecha_creacion: string
@@ -239,13 +291,26 @@ export interface InventoryMovementDto {
 }
 
 export interface SupplyAssignmentDto {
-  id: number
+  id_movimiento: number
+  id_entrega: number
   id_empleado: number
   id_insumo: number
   cantidad_entregada: number
   fecha_entrega: string
-  fecha_agotamiento: string | null
-  estado: 'en_uso' | 'agotado'
+  estado: 'en_uso' | 'agotado' | 'devuelto' | 'perdido'
+  fecha_cierre: string | null
+  id_movimiento_devolucion: number | null
+  cantidad_devuelta?: number | null
   insumo?: SupplyDto
-  empleado?: { id: number; nombre_completo: string }
+  empleado?: { id: number; nombre_completo: string } | null
+}
+
+export interface SupplyDeliveryDto {
+  id: number
+  id_empleado: number
+  id_usuario_creador: number
+  observacion: string | null
+  fecha_creacion: string
+  empleado: { id: number; nombre_completo: string }
+  asignaciones: SupplyAssignmentDto[]
 }
