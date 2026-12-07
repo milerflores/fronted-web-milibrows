@@ -48,20 +48,20 @@ npm run dev:admin
 
 ### Portal de clientes (`src/client`)
 - Catálogo público de servicios con imágenes, descripciones, duración y precios.
-- Registro con nombre, apellidos y DNI (vinculando ficha previa si existe), inicio de sesión y recuperación de contraseña.
+- Registro con tipo y número de documento (`DNI`, `CE`, `PAS`, vinculando ficha previa si existe), inicio de sesión, recuperación y cambio de contraseña desde *Mi perfil*.
 - Reserva de citas con **uno o varios servicios**, con opción de elegir **distinta estilista y horario por servicio**.
 - Consulta, reprogramación y cancelación de citas propias futuras y confirmadas.
 - Perfil editable, **puntos acumulados, nivel de fidelización (Glow / Golden / VIP), historial de movimientos de puntos, pagos registrados** e historial de atenciones.
 
 ### Panel administrativo (`src/admin`)
-- **Agenda**: vista general o por estilista, reserva de citas (incluyendo creación de fichas sin cuenta), inicio de servicios (`en_proceso`), cierre de atención con resultados individuales y notas internas, descuentos manuales por servicio y cobro directo.
-- **Clientes**: listado, búsqueda, creación y edición de fichas e historial.
-- **Cobros e ingresos** *(Administración y Recepción)*: cobros totales o parciales (Efectivo, Yape, Plin, Tarjeta, Transferencia), anulación con reversión de puntos y resumen de ingresos por fecha y método.
-- **Inventario** *(Administración y Estilistas)*: gestión de insumos en unidades enteras, alertas de reposición, movimientos (`entrada`, `salida`, `devolucion`, `ajuste`), entregas a estilistas y marcado de agotamiento.
+- **Agenda**: vista general o por estilista, reserva de citas (incluyendo creación de fichas sin cuenta), inicio de servicios (`en_proceso`), cierre de atención con resultados individuales y notas por servicio, descuentos manuales por servicio y cobro directo.
+- **Clientes**: listado, búsqueda, creación y edición de fichas con tipo y número de documento (`DNI`, `CE`, `PAS`) e historial.
+- **Cobros e ingresos** *(Administración y Recepción)*: cobros totales o parciales (Efectivo, Yape, Plin, Tarjeta, Transferencia), anulación con motivo y reversión de puntos, y resumen de ingresos por fecha y método.
+- **Inventario** *(Administración y Estilistas)*: gestión de insumos en unidades enteras, alertas de reposición, movimientos (`entrada`, `salida`, `devolucion`, `ajuste`), entregas agrupadas a estilistas y marcado de agotamiento.
 - **Servicios**: catálogo interno con carga, reemplazo y eliminación de imágenes (JPG, PNG, WebP hasta 2 MB).
-- **Personal**: cuentas, roles, restablecimiento de contraseñas, servicios habilitados, jornadas y atenciones.
-- **Fidelización**: tasa de puntos (`monto_por_punto`), niveles Glow / Golden / VIP, motivos de descuento manual y ajustes de puntos.
-- **Estudio y Seguridad**: horario del estudio, configuración de avisos y gestión de autenticación multifactor (MFA con TOTP y códigos de recuperación).
+- **Personal**: cuentas, roles, restablecimiento de contraseñas, foto de perfil, servicios habilitados, horarios, ausencias y atenciones.
+- **Fidelización**: CRUD de niveles de fidelización, motivos de descuento manual y ajustes de puntos.
+- **Estudio y Seguridad**: horario del estudio, cierres excepcionales, canales de notificación, tasa de puntos (`monto_por_punto`) y recordatorios, cambio de contraseña y gestión de 2FA (TOTP + regeneración de códigos de respaldo).
 
 ## Scripts disponibles
 
@@ -92,7 +92,7 @@ src/
 ├── shared/
 │   ├── api/         # Cliente HTTP (CSRF/cookies), tipos DTO, manejo de errores y hook useApi
 │   ├── agenda/      # Adaptadores de dominio, fechas (America/Lima), sesión y disponibilidad
-│   └── components/  # Formularios reutilizables, BookingForm, RescheduleDialog, MFA y recuperación
+│   └── components/  # Formularios reutilizables, BookingForm, RescheduleDialog, MfaPanel, ChangePasswordSection y recuperación
 ├── client/          # Portal de clientes (páginas, componentes y recursos)
 └── admin/           # Panel interno (Agenda, Clientes, Cobros, Inventario, Servicios, Personal, Fidelización, Estudio)
 ```

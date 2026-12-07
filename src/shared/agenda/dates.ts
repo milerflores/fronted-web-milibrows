@@ -113,3 +113,29 @@ export function relativeDaysBadge(date: string): string | null {
   if (diff > 1 && diff <= 14) return `En ${diff} días`
   return null
 }
+
+const weekDayNames: Record<number, string> = {
+  1: 'lunes',
+  2: 'martes',
+  3: 'miércoles',
+  4: 'jueves',
+  5: 'viernes',
+  6: 'sábado',
+  7: 'domingo',
+}
+
+export function formatStudioDays(days: { dia_semana: number }[] | null | undefined): string {
+  if (!days?.length) return ''
+  const unique = [...new Set(days.map((d) => d.dia_semana))]
+    .filter((d) => d >= 1 && d <= 7)
+    .sort((a, b) => a - b)
+  if (!unique.length) return ''
+  const isContiguous =
+    unique.length >= 3 && unique.every((day, idx) => idx === 0 || day === unique[idx - 1] + 1)
+  if (isContiguous) {
+    return `${weekDayNames[unique[0]]} a ${weekDayNames[unique[unique.length - 1]]}`
+  }
+  const names = unique.map((d) => weekDayNames[d])
+  if (names.length === 1) return names[0]
+  return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+}

@@ -90,7 +90,7 @@ export function BookingPage({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold tracking-wide text-sage-dark uppercase">
-                    Reserva confirmada · Cita #{created.id}
+                    Reserva confirmada
                   </p>
                   <p className="mt-1 font-display text-xl text-graphite sm:text-2xl">
                     {formatDateTimeLabel(created.date, created.startTime, { includeYear: true })}

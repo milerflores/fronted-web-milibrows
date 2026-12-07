@@ -109,7 +109,6 @@ export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmen
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-stone">Cita #{item.id}</span>
               </div>
               <h2 className="mt-3 font-display text-2xl">
                 {formatDateTimeLabel(item.date, item.startTime)}
@@ -169,7 +168,6 @@ export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmen
             >
               {selected.status.charAt(0).toUpperCase() + selected.status.slice(1)}
             </span>
-            <span className="text-xs text-stone">Cita #{selected.id}</span>
           </div>
           <p className="text-sm text-stone">
             {formatDateTimeLabel(selected.date, selected.startTime, { includeYear: true })}

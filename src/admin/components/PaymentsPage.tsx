@@ -5,6 +5,7 @@ import { useApi } from '../../shared/api/useApi'
 import type {
   AppointmentDto,
   ClientPaymentDto,
+  DiscountReasonDto,
   IncomeSummaryDto,
   PaymentMethodDto,
 } from '../../shared/api/types'
@@ -13,13 +14,26 @@ import { EmptyState, Feedback, Field, Modal } from '../../shared/components/Form
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
 
+export interface DiscountableServiceOption {
+  id: string
+  name: string
+  maxDiscount: number
+  currentDiscount: number
+}
+
 export function RegisterPaymentModal({
   fixedAppointment,
   methods,
   onClose,
   onSaved,
 }: {
-  fixedAppointment?: { id: string; pendingBalance: number; label: string }
+  fixedAppointment?: {
+    id: string
+    pendingBalance: number
+    totalPaid?: number
+    label: string
+    services?: DiscountableServiceOption[]
+  }
   methods: PaymentMethodDto[]
   onClose: () => void
   onSaved: (message: string) => void
@@ -28,6 +42,7 @@ export function RegisterPaymentModal({
     fixedAppointment ? null : '/citas?estado=completada',
     true,
   )
+  const reasons = useApi<DiscountReasonDto[]>('/fidelizacion/motivos-descuento?solo_activos=1')
   const pendingAppointments = (completed.data ?? []).filter(
     (item) => Number(item.saldo_pendiente ?? 0) > 0,
   )
@@ -37,14 +52,63 @@ export function RegisterPaymentModal({
     fixedAppointment ? fixedAppointment.pendingBalance.toFixed(2) : '',
   )
   const [reference, setReference] = useState('')
+  const [applyDiscount, setApplyDiscount] = useState(false)
+  const [discountServiceId, setDiscountServiceId] = useState(
+    fixedAppointment?.services?.[0]?.id ?? '',
+  )
+  const [discountAmount, setDiscountAmount] = useState('')
+  const [discountReasonId, setDiscountReasonId] = useState('')
+  const [discountNote, setDiscountNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const saving = useRef(false)
 
   const selectedApt = pendingAppointments.find((item) => String(item.id) === appointmentId)
-  const maxBalance = fixedAppointment
+  const totalPaid = fixedAppointment
+    ? (fixedAppointment.totalPaid ?? 0)
+    : Number(selectedApt?.total_pagado ?? 0)
+  const baseBalance = fixedAppointment
     ? fixedAppointment.pendingBalance
     : Number(selectedApt?.saldo_pendiente ?? 0)
+
+  const discountableServices: DiscountableServiceOption[] = fixedAppointment
+    ? (fixedAppointment.services ?? [])
+    : (selectedApt?.servicios ?? [])
+        .filter((s) => s.estado_servicio === 'realizado')
+        .map((s) => ({
+          id: String(s.id),
+          name: s.nombre_servicio ?? 'Servicio',
+          maxDiscount: Math.max(
+            0,
+            Number(s.precio_lista) - Number(s.monto_descuento_automatico),
+          ),
+          currentDiscount: Number(s.descuento_manual?.monto ?? 0),
+        }))
+
+  const canApplyDiscount = Boolean(appointmentId) && totalPaid === 0 && discountableServices.length > 0
+  const selectedDiscountService =
+    discountableServices.find((s) => s.id === discountServiceId) ?? discountableServices[0] ?? null
+  const parsedDiscount = applyDiscount && canApplyDiscount ? Number(discountAmount || 0) : 0
+  const effectiveDiscountDelta =
+    applyDiscount && canApplyDiscount && selectedDiscountService && Number.isFinite(parsedDiscount) && parsedDiscount > 0
+      ? parsedDiscount - selectedDiscountService.currentDiscount
+      : 0
+  const maxBalance = Math.max(0, Number((baseBalance - effectiveDiscountDelta).toFixed(2)))
+
+  function updateDiscountAmount(
+    nextValue: string,
+    targetService: DiscountableServiceOption | null = selectedDiscountService,
+  ) {
+    setDiscountAmount(nextValue)
+    const parsed = Number(nextValue || 0)
+    if (targetService && Number.isFinite(parsed) && parsed >= 0) {
+      const nextBalance = Math.max(
+        0,
+        baseBalance - (parsed - targetService.currentDiscount),
+      )
+      setAmount(nextBalance.toFixed(2))
+    }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -53,10 +117,38 @@ export function RegisterPaymentModal({
       setError('Selecciona la cita y el método de pago.')
       return
     }
+    if (applyDiscount && canApplyDiscount) {
+      if (!selectedDiscountService) {
+        setError('Selecciona el servicio al que deseas aplicar el descuento.')
+        return
+      }
+      const parsed = Number(discountAmount)
+      if (!Number.isFinite(parsed) || parsed <= 0 || parsed > selectedDiscountService.maxDiscount) {
+        setError(
+          `El descuento debe ser mayor a 0 y no superar ${money.format(selectedDiscountService.maxDiscount)}.`,
+        )
+        return
+      }
+      if (!discountReasonId && !discountNote.trim()) {
+        setError('Selecciona un motivo de descuento o escribe una observación.')
+        return
+      }
+    }
     saving.current = true
     setBusy(true)
     setError('')
     try {
+      if (applyDiscount && canApplyDiscount && selectedDiscountService) {
+        await request(
+          `/citas/${appointmentId}/servicios/${selectedDiscountService.id}/descuento-manual`,
+          'PUT',
+          {
+            monto: Number(discountAmount).toFixed(2),
+            id_motivo_descuento: discountReasonId ? Number(discountReasonId) : null,
+            nota: discountNote.trim() || null,
+          },
+        )
+      }
       const res = await request<{ datos: ClientPaymentDto; puntos_otorgados: number }>(
         '/caja/cobros',
         'POST',
@@ -83,8 +175,8 @@ export function RegisterPaymentModal({
       <form onSubmit={submit} className="space-y-5" aria-busy={busy}>
         {fixedAppointment ? (
           <p className="rounded-card bg-sand p-4 text-sm">
-            {fixedAppointment.label} · Saldo pendiente:{' '}
-            <strong>{money.format(fixedAppointment.pendingBalance)}</strong>
+            {fixedAppointment.label} · Total a cobrar:{' '}
+            <strong>{money.format(maxBalance)}</strong>
           </p>
         ) : (
           <>
@@ -103,14 +195,22 @@ export function RegisterPaymentModal({
                 onChange={(event) => {
                   const id = event.target.value
                   setAppointmentId(id)
+                  setApplyDiscount(false)
+                  setDiscountAmount('')
+                  setDiscountReasonId('')
+                  setDiscountNote('')
                   const found = pendingAppointments.find((item) => String(item.id) === id)
-                  if (found) setAmount(String(found.saldo_pendiente ?? ''))
+                  if (found) {
+                    setAmount(String(found.saldo_pendiente ?? ''))
+                    const firstSvc = found.servicios.find((s) => s.estado_servicio === 'realizado')
+                    setDiscountServiceId(firstSvc ? String(firstSvc.id) : '')
+                  }
                 }}
               >
                 <option value="">Seleccionar cita</option>
                 {pendingAppointments.map((item) => (
                   <option key={item.id} value={item.id}>
-                    Cita #{item.id} · {item.fecha} ·{' '}
+                    {item.fecha} ·{' '}
                     {item.cliente?.nombre_completo ?? `Cliente ${item.id_cliente}`} · Saldo S/{' '}
                     {item.saldo_pendiente}
                   </option>
@@ -118,6 +218,93 @@ export function RegisterPaymentModal({
               </select>
             </label>
           </>
+        )}
+        {canApplyDiscount && (
+          <div className="space-y-4 rounded-card border border-line bg-ivory p-4">
+            <label className="flex items-center gap-2.5 text-sm font-semibold">
+              <input
+                type="checkbox"
+                className="size-4 accent-graphite"
+                disabled={busy}
+                checked={applyDiscount}
+                onChange={(event) => {
+                  const checked = event.target.checked
+                  setApplyDiscount(checked)
+                  if (!checked) {
+                    setDiscountAmount('')
+                    setDiscountReasonId('')
+                    setDiscountNote('')
+                    setAmount(baseBalance.toFixed(2))
+                  } else if (selectedDiscountService && !discountServiceId) {
+                    setDiscountServiceId(selectedDiscountService.id)
+                  }
+                }}
+              />
+              Aplicar descuento manual
+            </label>
+            {applyDiscount && selectedDiscountService && (
+              <div className="space-y-4">
+                {discountableServices.length > 1 && (
+                  <label className="block text-sm font-semibold">
+                    Servicio
+                    <select
+                      className="api-input mt-2"
+                      disabled={busy}
+                      value={selectedDiscountService.id}
+                      onChange={(event) => {
+                        const nextId = event.target.value
+                        setDiscountServiceId(nextId)
+                        const nextSvc = discountableServices.find((s) => s.id === nextId) ?? null
+                        updateDiscountAmount(discountAmount, nextSvc)
+                      }}
+                    >
+                      {discountableServices.map((svc) => (
+                        <option key={svc.id} value={svc.id}>
+                          {svc.name} (máx. {money.format(svc.maxDiscount)})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label={`Descuento en soles (máx. ${money.format(selectedDiscountService.maxDiscount)})`}
+                    type="number"
+                    min="0.01"
+                    max={selectedDiscountService.maxDiscount.toFixed(2)}
+                    step="0.01"
+                    required
+                    disabled={busy}
+                    value={discountAmount}
+                    onChange={(event) => updateDiscountAmount(event.target.value)}
+                  />
+                  <label className="block text-sm font-semibold">
+                    Motivo del descuento
+                    <select
+                      className="api-input mt-2"
+                      disabled={busy || reasons.loading}
+                      value={discountReasonId}
+                      onChange={(event) => setDiscountReasonId(event.target.value)}
+                    >
+                      <option value="">Seleccionar motivo</option>
+                      {(reasons.data ?? []).map((reason) => (
+                        <option key={reason.id} value={reason.id}>
+                          {reason.nombre}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <Field
+                  label="Observación (opcional si eliges motivo)"
+                  maxLength={500}
+                  disabled={busy}
+                  value={discountNote}
+                  onChange={(event) => setDiscountNote(event.target.value)}
+                />
+              </div>
+            )}
+          </div>
         )}
         <div className="grid gap-5 sm:grid-cols-2">
           <label className="block text-sm font-semibold">
@@ -203,7 +390,7 @@ function VoidPaymentModal({
     <Modal title={`Anular cobro #${payment.id}`} busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <p className="rounded-card bg-sand p-4 text-sm">
-          Cita #{payment.id_cita} · {payment.metodo?.nombre} · S/ {payment.importe}. Se revertirán
+          {payment.metodo?.nombre} · S/ {payment.importe}. Se revertirán
           los puntos asociados a este pago.
         </p>
         <label className="block text-sm font-semibold">
@@ -392,7 +579,7 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
             >
               <div>
                 <p className="font-semibold">
-                  Cobro #{payment.id} · Cita #{payment.id_cita} ·{' '}
+                  Cobro #{payment.id} ·{' '}
                   {payment.metodo?.nombre ?? `Método ${payment.id_metodo_pago}`}
                 </p>
                 <p className="mt-1 text-stone">

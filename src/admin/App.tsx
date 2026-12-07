@@ -38,6 +38,7 @@ import { PaymentsPage } from './components/PaymentsPage'
 import { InventoryPage } from './components/InventoryPage'
 import { StatusBadge } from './components/StatusBadge'
 import { AgendaCalendar } from './components/AgendaCalendar'
+import { StylistNextServiceCard } from './components/StylistNextServiceCard'
 import logo from '../assets/images/logo/logo.png'
 
 function readRoute() {
@@ -294,6 +295,7 @@ function Workspace({
   const [status, setStatus] = useState('')
   const [stylist, setStylist] = useState('')
   const [selected, setSelected] = useState<Appointment | null>(null)
+  const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>(undefined)
   const [action, setAction] = useState<Action | null>(null)
   const [booking, setBooking] = useState(false)
   const [bookingClient, setBookingClient] = useState<Client | undefined>()
@@ -567,6 +569,25 @@ function Workspace({
           />
           {!query.loading && !query.error && datesValid && (
             <>
+              {actor.role === 'estilista' && actor.stylistId && (
+                <StylistNextServiceCard
+                  appointments={items}
+                  stylistId={actor.stylistId}
+                  onSelectAppointment={(item, serviceId) => {
+                    setSelected(item)
+                    setSelectedServiceId(serviceId)
+                    setNotice('')
+                  }}
+                  onUpdated={(result) => {
+                    query.reload()
+                    summary.reload()
+                    setNotice('')
+                    if (selected && result.appointment && selected.id === result.appointment.id) {
+                      setSelected(result.appointment)
+                    }
+                  }}
+                />
+              )}
               <div className="grid gap-4 sm:grid-cols-3">
                 {[
                   ['Citas en el período', summary.data?.citas ?? data.appointments.length],
@@ -593,8 +614,10 @@ function Workspace({
                 <AgendaCalendar
                   weekStart={weekStart}
                   appointments={items}
-                  onSelect={(item) => {
+                  stylistId={actor.role === 'estilista' ? actor.stylistId : undefined}
+                  onSelect={(item, serviceId) => {
                     setSelected(item)
+                    setSelectedServiceId(serviceId)
                     setNotice('')
                   }}
                 />
@@ -703,10 +726,14 @@ function Workspace({
       {selected && (
         <AppointmentDialog
           appointment={selected}
+          focusServiceId={selectedServiceId}
           data={data}
           actor={actor}
           notice={notice}
-          onClose={() => setSelected(null)}
+          onClose={() => {
+            setSelected(null)
+            setSelectedServiceId(undefined)
+          }}
           onReschedule={(item) => startAction('reschedule', item)}
           onCancel={(item) => startAction('cancel', item)}
           onComplete={(item) => startAction('complete', item)}
@@ -888,12 +915,6 @@ function App() {
             />
           </div>
         )}
-        <a
-          href={appUrl('client', '#inicio')}
-          className="mt-7 block text-center text-sm font-semibold underline"
-        >
-          Volver al sitio público
-        </a>
       </section>
     </main>
   )

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useApi } from '../api/useApi'
-import type { AvailabilityDto, EmployeeDto, ServiceDto } from '../api/types'
+import type { AvailabilityDto, EmployeeDto, ScheduleDto, ServiceDto } from '../api/types'
 import { ApiError, resource } from '../api/http'
 import { mapService } from '../agenda/agendaService'
-import { appointmentIso, endTime, todayKey } from '../agenda/dates'
+import { appointmentIso, endTime, formatStudioDays, todayKey } from '../agenda/dates'
 import { availableStartTimes } from '../agenda/availability'
 import { Feedback, Field } from './Forms'
 
@@ -31,6 +31,8 @@ export function BookingForm({
     internal,
   )
   const employees = useApi<EmployeeDto[]>(internal ? '/empleados' : null, true)
+  const studioSchedule = useApi<ScheduleDto[]>('/horario-estudio')
+  const studioDays = formatStudioDays(studioSchedule.data)
   const [serviceIds, setServiceIds] = useState<string[]>(initialServiceId ? [initialServiceId] : [])
   const [date, setDate] = useState(todayKey)
   const [stylistId, setStylistId] = useState('')
@@ -273,6 +275,7 @@ export function BookingForm({
             <p role="status" className="rounded-card bg-sand p-4 text-sm">
               No hay disponibilidad para estos servicios en esta fecha. Puedes elegir otro día o
               asignar una estilista distinta por servicio.
+              {studioDays ? ` Días de atención: ${studioDays}.` : ''}
             </p>
           )}
         {multiMode ? (

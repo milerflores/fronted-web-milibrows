@@ -20,22 +20,73 @@ const cardClasses: Record<AppointmentStatus, string> = {
   'no asistió': 'appointment-card--missed',
 }
 
-function appointmentHour(appointment: Appointment): number {
-  const hour = Math.floor(timeToMinutes(appointment.startTime) / 60)
+function slotHour(startTime: string): number {
+  const hour = Math.floor(timeToMinutes(startTime) / 60)
   return Math.max(START_HOUR, Math.min(END_HOUR, hour))
+}
+
+interface CalendarEntry {
+  key: string
+  appointment: Appointment
+  serviceId?: string
+  date: string
+  startTime: string
+  title: string
+  subtitle: string
+  badgeText?: string
+  hasPendingBalance: boolean
+}
+
+const serviceBadgeLabels: Record<string, string> = {
+  en_proceso: 'En proceso',
+  realizado: 'Realizado',
+  cancelado: 'Cancelado',
+  no_realizado: 'No realizado',
 }
 
 export function AgendaCalendar({
   weekStart,
   appointments,
+  stylistId,
   onSelect,
 }: {
   weekStart: Date
   appointments: Appointment[]
-  onSelect: (appointment: Appointment) => void
+  stylistId?: string
+  onSelect: (appointment: Appointment, serviceId?: string) => void
 }) {
   const today = todayKey()
   const days = Array.from({ length: 6 }, (_, i) => addDays(weekStart, i))
+
+  const entries: CalendarEntry[] = stylistId
+    ? appointments.flatMap((appointment) => {
+        const clientName = appointment.client?.name ?? `Cliente ${appointment.clientId}`
+        return appointment.services
+          .filter((svc) => svc.stylistId === stylistId)
+          .map((svc) => ({
+            key: `${appointment.id}-${svc.id}`,
+            appointment,
+            serviceId: svc.id,
+            date: appointment.date,
+            startTime: svc.startTime,
+            title: svc.serviceName,
+            subtitle: clientName,
+            badgeText: serviceBadgeLabels[svc.result],
+            hasPendingBalance: false,
+          }))
+      })
+    : appointments.map((appointment) => {
+        const clientName = appointment.client?.name ?? `Cliente ${appointment.clientId}`
+        return {
+          key: appointment.id,
+          appointment,
+          date: appointment.date,
+          startTime: appointment.startTime,
+          title: appointment.stylistName,
+          subtitle: clientName,
+          hasPendingBalance: appointment.status === 'completada' && appointment.pendingBalance > 0,
+        }
+      })
 
   return (
     <section
@@ -87,8 +138,8 @@ export function AgendaCalendar({
                 {days.map((day) => {
                   const key = dateKey(day)
                   const isToday = key === today
-                  const cellItems = appointments
-                    .filter((item) => item.date === key && appointmentHour(item) === hour)
+                  const cellItems = entries
+                    .filter((item) => item.date === key && slotHour(item.startTime) === hour)
                     .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime))
                   return (
                     <div
@@ -97,23 +148,20 @@ export function AgendaCalendar({
                         isToday ? 'day-lane--today' : ''
                       }`}
                     >
-                      {cellItems.map((appointment) => {
-                        const clientName =
-                          appointment.client?.name ?? `Cliente ${appointment.clientId}`
-                        const hasPendingBalance =
-                          appointment.status === 'completada' && appointment.pendingBalance > 0
+                      {cellItems.map((entry) => {
+                        const { appointment } = entry
                         return (
                           <button
-                            key={appointment.id}
+                            key={entry.key}
                             type="button"
                             className={`appointment-card block w-full px-2.5 py-1.5 text-left ${cardClasses[appointment.status]}`}
-                            onClick={() => onSelect(appointment)}
-                            aria-label={`${appointment.startTime}, ${appointment.stylistName}, ${appointment.status}${hasPendingBalance ? ', saldo pendiente' : ''}`}
-                            title={`${appointment.startTime} · ${appointment.stylistName} · ${clientName}${hasPendingBalance ? ` · Saldo S/ ${appointment.pendingBalance.toFixed(2)}` : ''}`}
+                            onClick={() => onSelect(appointment, entry.serviceId)}
+                            aria-label={`${entry.startTime}, ${entry.title}, ${appointment.status}${entry.hasPendingBalance ? ', saldo pendiente' : ''}`}
+                            title={`${entry.startTime} · ${entry.title} · ${entry.subtitle}${entry.hasPendingBalance ? ` · Saldo S/ ${appointment.pendingBalance.toFixed(2)}` : ''}`}
                           >
                             <span className="flex items-center justify-between gap-1 text-[11px] font-bold leading-tight opacity-85">
-                              <span>{appointment.startTime}</span>
-                              {hasPendingBalance && (
+                              <span>{entry.startTime}</span>
+                              {entry.hasPendingBalance && (
                                 <span
                                   className="rounded-full bg-[#FAF0EA] px-1.5 py-0.5 text-[10px] font-bold text-caramel-dark"
                                   title={`Saldo pendiente: S/ ${appointment.pendingBalance.toFixed(2)}`}
@@ -121,10 +169,20 @@ export function AgendaCalendar({
                                   Por cobrar
                                 </span>
                               )}
+                              {!entry.hasPendingBalance && entry.badgeText && (
+                                <span className="rounded-full bg-white/80 px-1.5 py-0.5 text-[10px] font-bold text-graphite">
+                                  {entry.badgeText}
+                                </span>
+                              )}
                             </span>
                             <span className="mt-0.5 block truncate text-xs font-semibold leading-tight">
-                              {appointment.stylistName}
+                              {entry.title}
                             </span>
+                            {stylistId && (
+                              <span className="mt-0.5 block truncate text-[11px] opacity-80">
+                                {entry.subtitle}
+                              </span>
+                            )}
                           </button>
                         )
                       })}
@@ -140,7 +198,7 @@ export function AgendaCalendar({
       <div className="divide-y divide-line lg:hidden">
         {days.map((day) => {
           const key = dateKey(day)
-          const dayItems = appointments
+          const dayItems = entries
             .filter((item) => item.date === key)
             .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime))
           return (
@@ -157,18 +215,19 @@ export function AgendaCalendar({
               </div>
               {dayItems.length ? (
                 <div className="space-y-2">
-                  {dayItems.map((item) => (
+                  {dayItems.map((entry) => (
                     <button
-                      key={item.id}
+                      key={entry.key}
                       type="button"
-                      className={`appointment-card block w-full px-3 py-2 text-left ${cardClasses[item.status]}`}
-                      onClick={() => onSelect(item)}
+                      className={`appointment-card block w-full px-3 py-2 text-left ${cardClasses[entry.appointment.status]}`}
+                      onClick={() => onSelect(entry.appointment, entry.serviceId)}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-sm">{item.startTime}</strong>
-                        <StatusBadge status={item.status} />
+                        <strong className="text-sm">{entry.startTime}</strong>
+                        <StatusBadge status={entry.appointment.status} />
                       </div>
-                      <p className="mt-1 text-sm font-semibold">{item.stylistName}</p>
+                      <p className="mt-1 text-sm font-semibold">{entry.title}</p>
+                      {stylistId && <p className="text-xs opacity-80">{entry.subtitle}</p>}
                     </button>
                   ))}
                 </div>

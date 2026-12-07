@@ -433,7 +433,6 @@ export function MyHomePage() {
                     <span className="inline-flex items-center rounded-full bg-champagne px-3 py-1 text-xs font-semibold text-[#3D2F0A]">
                       Confirmada
                     </span>
-                    <span className="text-xs text-stone">Cita #{item.id}</span>
                   </div>
                   <h3 className="mt-3 font-display text-2xl">
                     {formatDateTimeLabel(item.date, item.startTime)}
@@ -506,7 +505,7 @@ export function MyHomePage() {
                 >
                   <div>
                     <p className="font-semibold">
-                      Cita #{payment.id_cita} · {payment.metodo?.nombre ?? 'Pago'}
+                      {payment.metodo?.nombre ?? 'Pago'}
                     </p>
                     <p className="mt-1 text-stone">
                       {payment.cita?.fecha ? formatHumanDate(payment.cita.fecha, { includeYear: true }) : ''}

@@ -2,10 +2,10 @@ import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError } from '../api/http'
 import { useApi } from '../api/useApi'
-import type { AvailabilityDto } from '../api/types'
+import type { AvailabilityDto, ScheduleDto } from '../api/types'
 import { rescheduleAppointment } from '../agenda/agendaService'
 import { availableStartTimes } from '../agenda/availability'
-import { endTime, todayKey } from '../agenda/dates'
+import { endTime, formatStudioDays, todayKey } from '../agenda/dates'
 import type { Appointment, CreatedAppointment } from '../agenda/types'
 import { Feedback, Field, Modal } from './Forms'
 
@@ -24,6 +24,8 @@ export function RescheduleDialog({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const saving = useRef(false)
+  const studioSchedule = useApi<ScheduleDto[]>('/horario-estudio')
+  const studioDays = formatStudioDays(studioSchedule.data)
   const availability = useApi<AvailabilityDto[]>(
     date ? `/citas/${appointment.id}/disponibilidad?fecha=${encodeURIComponent(date)}` : null,
   )
@@ -147,6 +149,7 @@ export function RescheduleDialog({
         {availability.data && !availability.data.some((item) => item.intervalos.length > 0) && (
           <p role="status" className="rounded-card bg-sand p-4 text-sm">
             No hay horarios disponibles para esta cita en la fecha elegida. Prueba otro día.
+            {studioDays ? ` Días de atención: ${studioDays}.` : ''}
           </p>
         )}
         <Feedback error={error} />
