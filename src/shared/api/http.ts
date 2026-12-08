@@ -11,6 +11,8 @@ export class ApiError extends Error {
     this.status = status
     this.fields = fields
     const names: Record<string, string> = {
+      id_tipo_documento: 'documentTypeId',
+      numero_documento: 'documentNumber',
       nombre: 'firstName',
       apellido_paterno: 'paternalLastName',
       apellido_materno: 'maternalLastName',

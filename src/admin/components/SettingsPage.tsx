@@ -9,6 +9,7 @@ import type {
   StudioClosureDto,
   StudioConfigDto,
 } from '../../shared/api/types'
+import { todayKey } from '../../shared/agenda/dates'
 import { Feedback, Field } from '../../shared/components/Forms'
 import { ScheduleEditor } from './ScheduleEditor'
 
@@ -160,6 +161,18 @@ function ClosuresSection() {
   async function addClosure(event: FormEvent) {
     event.preventDefault()
     if (busy) return
+    if (!fecha || fecha < todayKey()) {
+      setError('Selecciona una fecha actual o futura para el cierre.')
+      return
+    }
+    if (!motivo.trim()) {
+      setError('Indica el motivo del cierre.')
+      return
+    }
+    if (!allDay && (!horaInicio || !horaFin || horaFin <= horaInicio)) {
+      setError('La hora de fin debe ser posterior a la hora de inicio.')
+      return
+    }
     setBusy(true)
     setError('')
     setNotice('')
@@ -208,6 +221,7 @@ function ClosuresSection() {
           <Field
             label="Fecha"
             type="date"
+            min={todayKey()}
             required
             value={fecha}
             onChange={(event) => setFecha(event.target.value)}

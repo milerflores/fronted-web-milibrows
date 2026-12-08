@@ -39,6 +39,10 @@ function SupplyEditorModal({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
+    if (!name.trim()) {
+      setError('Ingresa el nombre del insumo.')
+      return
+    }
     saving.current = true
     setBusy(true)
     setError('')
@@ -199,10 +203,28 @@ function MovementModal({
   const [error, setError] = useState('')
   const saving = useRef(false)
 
+  const selectedSupply = supplies.find((item) => String(item.id) === supplyId)
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
     const qty = Number(quantity)
+    if (!Number.isInteger(qty) || qty === 0) {
+      setError('Ingresa una cantidad entera distinta de cero.')
+      return
+    }
+    if (type !== 'ajuste' && qty < 1) {
+      setError('La cantidad debe ser al menos 1 unidad.')
+      return
+    }
+    if (type === 'salida' && selectedSupply && qty > selectedSupply.existencias_actuales) {
+      setError(`No puedes retirar más del stock actual (${selectedSupply.existencias_actuales}).`)
+      return
+    }
+    if (!reason.trim()) {
+      setError('Indica el motivo del movimiento.')
+      return
+    }
     const signed = type === 'salida' ? -Math.abs(qty) : qty
     saving.current = true
     setBusy(true)
@@ -266,6 +288,7 @@ function MovementModal({
             label={type === 'ajuste' ? 'Variación (+/- unidades)' : 'Cantidad (unidades)'}
             type="number"
             min={type === 'ajuste' ? undefined : '1'}
+            max={type === 'salida' && selectedSupply ? String(selectedSupply.existencias_actuales) : undefined}
             step="1"
             required
             disabled={busy}
@@ -312,9 +335,20 @@ function AssignSupplyModal({
   const [error, setError] = useState('')
   const saving = useRef(false)
 
+  const selectedSupply = supplies.find((item) => String(item.id) === supplyId)
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
+    const qty = Number(quantity)
+    if (!Number.isInteger(qty) || qty < 1) {
+      setError('La cantidad a entregar debe ser al menos 1 unidad.')
+      return
+    }
+    if (selectedSupply && qty > selectedSupply.existencias_actuales) {
+      setError(`Stock insuficiente. Disponible: ${selectedSupply.existencias_actuales}.`)
+      return
+    }
     saving.current = true
     setBusy(true)
     setError('')
@@ -376,6 +410,7 @@ function AssignSupplyModal({
           label="Cantidad a entregar (unidades)"
           type="number"
           min="1"
+          max={selectedSupply ? String(selectedSupply.existencias_actuales) : undefined}
           step="1"
           required
           disabled={busy}

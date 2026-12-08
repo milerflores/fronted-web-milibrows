@@ -16,6 +16,7 @@ import { restoreSession } from '../../shared/agenda/authService'
 import { formatDateTimeLabel, formatHumanDate } from '../../shared/agenda/dates'
 import { Drawer, EmptyState, Feedback, Field, ServiceResults } from '../../shared/components/Forms'
 import { ChangePasswordSection } from '../../shared/components/ChangePasswordSection'
+import { isValidEmail, isValidPhone } from '../../shared/validation'
 import type { ClientInput } from '../../shared/agenda/types'
 
 const pointLabels: Record<string, string> = {
@@ -168,6 +169,18 @@ function ProfileEditor({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
+    if (!value.firstName.trim() || !value.paternalLastName.trim()) {
+      setError('Ingresa tu nombre y apellido paterno.')
+      return
+    }
+    if (value.phone.trim() && !isValidPhone(value.phone)) {
+      setError('Ingresa un teléfono válido (al menos 7 dígitos).')
+      return
+    }
+    if (value.email.trim() && !isValidEmail(value.email)) {
+      setError('Ingresa un correo electrónico válido.')
+      return
+    }
     saving.current = true
     setBusy(true)
     setError('')

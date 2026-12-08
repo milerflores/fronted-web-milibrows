@@ -12,6 +12,7 @@ import type {
 import { mapAppointment } from '../../shared/agenda/agendaService'
 import { restoreSession } from '../../shared/agenda/authService'
 import { Drawer, Feedback, Field, ServiceResults } from '../../shared/components/Forms'
+import { isValidPhone, validatePasswordStrength } from '../../shared/validation'
 import { ScheduleEditor } from './ScheduleEditor'
 
 const roleLabels: Record<string, string> = {
@@ -50,6 +51,15 @@ function EmployeeCreator({ onClose, onSaved }: { onClose: () => void; onSaved: (
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
+    if (value.telefono.trim() && !isValidPhone(value.telefono)) {
+      setError('Ingresa un teléfono válido (al menos 7 dígitos).')
+      return
+    }
+    const passwordError = validatePasswordStrength(value.contrasena)
+    if (passwordError) {
+      setError(passwordError)
+      return
+    }
     saving.current = true
     setBusy(true)
     setError('')
@@ -340,6 +350,14 @@ function EmployeeEditor({
   async function addAbsence(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
+    if (!absenceStart || !absenceEnd || absenceEnd <= absenceStart) {
+      setError('La fecha y hora de fin debe ser posterior al inicio.')
+      return
+    }
+    if (!absenceReason.trim()) {
+      setError('Indica el motivo de la ausencia.')
+      return
+    }
     saving.current = true
     setBusy(true)
     setError('')

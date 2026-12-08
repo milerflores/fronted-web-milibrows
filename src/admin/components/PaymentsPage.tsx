@@ -121,6 +121,15 @@ export function RegisterPaymentModal({
       setError('Selecciona la cita y el método de pago.')
       return
     }
+    const parsedAmount = Number(amount)
+    if (maxBalance <= 0) {
+      setError('El saldo pendiente con este descuento es S/ 0.00; no se puede registrar un cobro.')
+      return
+    }
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || parsedAmount > maxBalance) {
+      setError(`El importe debe ser mayor a S/ 0.00 y no superar ${money.format(maxBalance)}.`)
+      return
+    }
     if (applyDiscount && canApplyDiscount) {
       if (!selectedDiscountService) {
         setError('Selecciona el servicio al que deseas aplicar el descuento.')
@@ -333,10 +342,10 @@ export function RegisterPaymentModal({
             label="Importe en soles (total o parcial)"
             type="number"
             min="0.01"
-            max={maxBalance > 0 ? String(maxBalance) : '9999999999.99'}
+            max={maxBalance > 0 ? String(maxBalance) : '0'}
             step="0.01"
             required
-            disabled={busy}
+            disabled={busy || maxBalance <= 0}
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
           />

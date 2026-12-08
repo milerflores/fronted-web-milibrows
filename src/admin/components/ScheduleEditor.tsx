@@ -30,6 +30,16 @@ export function ScheduleEditor({
       setError('Cada tramo debe terminar después de su inicio.')
       return
     }
+    const byDay = new Map<number, { hora_inicio: string; hora_fin: string }[]>()
+    for (const row of rows) {
+      const list = byDay.get(row.dia_semana) ?? []
+      if (list.some((other) => row.hora_inicio < other.hora_fin && row.hora_fin > other.hora_inicio)) {
+        setError(`Hay tramos superpuestos el día ${days[row.dia_semana - 1] ?? row.dia_semana}.`)
+        return
+      }
+      list.push(row)
+      byDay.set(row.dia_semana, list)
+    }
     saving.current = true
     setBusy(true)
     setError('')

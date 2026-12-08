@@ -5,6 +5,7 @@ import { createClient, mapClient, saveAppointment } from '../../shared/agenda/ag
 import type { Client, ClientInput, CreatedAppointment } from '../../shared/agenda/types'
 import { BookingForm } from '../../shared/components/BookingForm'
 import { Feedback } from '../../shared/components/Forms'
+import { validateClientInput } from '../../shared/validation'
 import { ClientFields } from './ClientFields'
 
 export function NewAppointmentDialog({
@@ -34,6 +35,7 @@ export function NewAppointmentDialog({
     phone: '',
     email: '',
   })
+  const [clientErrors, setClientErrors] = useState<Partial<Record<keyof ClientInput, string>>>({})
   const records = new Map((clients.data ?? []).map(mapClient).map((client) => [client.id, client]))
   if (preferredClient) records.set(preferredClient.id, preferredClient)
   const matches = [...records.values()].filter((item) =>
@@ -135,7 +137,11 @@ export function NewAppointmentDialog({
             <ClientFields
               idPrefix="new-booking-client"
               value={value}
-              onChange={(field, next) => setValue({ ...value, [field]: next })}
+              errors={clientErrors}
+              onChange={(field, next) => {
+                setValue({ ...value, [field]: next })
+                setClientErrors((current) => ({ ...current, [field]: undefined }))
+              }}
             />
           )}
         </fieldset>
@@ -164,6 +170,13 @@ export function NewAppointmentDialog({
             try {
               let selectedClient = clientId
               if (mode === 'new') {
+                if (!createdClient) {
+                  const validationErrors = validateClientInput(value)
+                  if (Object.keys(validationErrors).length > 0) {
+                    setClientErrors(validationErrors)
+                    throw new Error('Revisa los datos de la nueva ficha de cliente.')
+                  }
+                }
                 const client = createdClient ?? (await createClient(value)).client
                 setCreatedClient(client)
                 selectedClient = client.id

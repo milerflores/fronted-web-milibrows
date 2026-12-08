@@ -30,6 +30,15 @@ function PointAdjustmentModal({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
+    const parsedPoints = Number(points)
+    if (!Number.isInteger(parsedPoints) || parsedPoints === 0) {
+      setError('Ingresa un número entero de puntos distinto de cero.')
+      return
+    }
+    if (!reason.trim()) {
+      setError('Indica el motivo del ajuste.')
+      return
+    }
     saving.current = true
     setBusy(true)
     setError('')
@@ -115,6 +124,10 @@ function ReasonEditor({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (saving.current) return
+    if (!name.trim()) {
+      setError('Indica el nombre del motivo.')
+      return
+    }
     saving.current = true
     setBusy(true)
     setError('')
@@ -222,6 +235,20 @@ function LevelEditor({
 
   async function saveLevel(level: LevelDto) {
     if (saving.current) return
+    const pct = Number(level.porcentaje_descuento)
+    const pts = Number(level.puntos_minimos)
+    if (!level.nombre.trim()) {
+      setError('El nombre del nivel es obligatorio.')
+      return
+    }
+    if (!Number.isInteger(pts) || pts < 0) {
+      setError('Los puntos mínimos deben ser un número entero mayor o igual a 0.')
+      return
+    }
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+      setError('El porcentaje de descuento debe estar entre 0 y 100.')
+      return
+    }
     saving.current = true
     setBusy(true)
     setError('')

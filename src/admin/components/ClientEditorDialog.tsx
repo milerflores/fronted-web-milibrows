@@ -4,6 +4,7 @@ import { request } from '../../shared/api/http'
 import { AgendaOperationError, createClient, updateClient } from '../../shared/agenda/agendaService'
 import type { Client, ClientInput, ClientRecordResult, Actor } from '../../shared/agenda/types'
 import { Drawer } from '../../shared/components/Forms'
+import { validateClientInput } from '../../shared/validation'
 import { ClientFields } from './ClientFields'
 
 interface ClientEditorDialogProps {
@@ -41,6 +42,11 @@ export function ClientEditorDialog({
     if (savingRef.current) return
     setErrors({})
     setGeneralError('')
+    const validationErrors = validateClientInput(value)
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      return
+    }
     savingRef.current = true
     setSaving(true)
     try {

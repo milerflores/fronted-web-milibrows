@@ -7,6 +7,7 @@ import { signIn } from '../../shared/agenda/authService'
 import type { Session } from '../../shared/agenda/authService'
 import { Feedback, Field } from '../../shared/components/Forms'
 import { SignInForm } from '../../shared/components/SignInForm'
+import { isValidPhone, validatePasswordStrength } from '../../shared/validation'
 import logo from '../../assets/images/logo/logo.png'
 
 export function ClientAccessPage({
@@ -40,6 +41,23 @@ export function ClientAccessPage({
   async function register(event: FormEvent) {
     event.preventDefault()
     if (savingRef.current) return
+    if (!firstName.trim() || !paternalLastName.trim()) {
+      setError('Ingresa tu nombre y apellido paterno.')
+      return
+    }
+    if (!documentNumber.trim()) {
+      setError('Ingresa tu número de documento.')
+      return
+    }
+    if (phone.trim() && !isValidPhone(phone)) {
+      setError('Ingresa un teléfono válido (al menos 7 dígitos).')
+      return
+    }
+    const passwordError = validatePasswordStrength(password)
+    if (passwordError) {
+      setError(passwordError)
+      return
+    }
     if (password !== confirmation) {
       setError('Las contraseñas no coinciden.')
       return
