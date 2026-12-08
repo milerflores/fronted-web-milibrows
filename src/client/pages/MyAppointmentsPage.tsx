@@ -3,8 +3,8 @@ import { useApi } from '../../shared/api/useApi'
 import type { AppointmentDto } from '../../shared/api/types'
 import { cancelAppointment, mapAppointment } from '../../shared/agenda/agendaService'
 import { formatDateTimeLabel, relativeDaysBadge } from '../../shared/agenda/dates'
-import { EmptyState, Feedback, Modal, ServiceResults } from '../../shared/components/Forms'
-import { RescheduleDialog } from '../../shared/components/RescheduleDialog'
+import { Drawer, EmptyState, Feedback, ServiceResults } from '../../shared/components/Forms'
+import { RescheduleForm } from '../../shared/components/RescheduleDialog'
 import type { Appointment, AppointmentStatus } from '../../shared/agenda/types'
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
@@ -151,110 +151,136 @@ export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmen
           }
         />
       )}
-      {selected && mode !== 'reschedule' && (
-        <Modal
-          title={
-            selected.services[0]?.serviceName ??
-            formatDateTimeLabel(selected.date, selected.startTime)
+      {selected && (
+        <Drawer
+          eyebrow={
+            mode === 'detail'
+              ? 'Detalle de cita'
+              : (selected.services[0]?.serviceName ??
+                formatDateTimeLabel(selected.date, selected.startTime))
           }
+          title={
+            mode === 'reschedule'
+              ? 'Reprogramar cita'
+              : mode === 'cancel'
+                ? 'Cancelar cita'
+                : (selected.services[0]?.serviceName ??
+                  formatDateTimeLabel(selected.date, selected.startTime))
+          }
+          onBack={
+            mode === 'detail'
+              ? undefined
+              : () => {
+                  setMode('detail')
+                  setError('')
+                }
+          }
+          backLabel="Volver al detalle"
           busy={busy}
           onClose={() => {
             if (!saving.current) setSelected(null)
           }}
         >
-          <div className="mb-3 flex flex-wrap items-center gap-2.5">
-            <span
-              className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[selected.status]}`}
-            >
-              {selected.status.charAt(0).toUpperCase() + selected.status.slice(1)}
-            </span>
-          </div>
-          <p className="text-sm text-stone">
-            {formatDateTimeLabel(selected.date, selected.startTime, { includeYear: true })}
-          </p>
-          <ServiceResults services={selected.services} />
-          {selected.payments.length > 0 && (
-            <div className="my-4 rounded-card bg-sand p-4 text-sm">
-              <p className="font-semibold">Pagado: S/ {selected.totalPaid.toFixed(2)}</p>
-            </div>
-          )}
-          {selected.cancellationReason && (
-            <p className="my-4 rounded-card bg-sand p-4 text-sm">{selected.cancellationReason}</p>
-          )}
-          {mode === 'cancel' && (
-            <label className="my-6 block text-sm font-semibold">
-              Motivo (opcional)
-              <textarea
-                className="api-input mt-2"
-                maxLength={2000}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </label>
-          )}
-          <Feedback error={error} />
-          {selected.status === 'confirmada' && new Date(selected.startsAt) > new Date() && (
-            <div className="mt-6 flex flex-wrap gap-3">
-              {mode === 'detail' ? (
-                <>
-                  <button
-                    className="api-primary"
-                    onClick={() => {
-                      setMode('reschedule')
-                      setError('')
-                    }}
-                  >
-                    Reprogramar
-                  </button>
-                  <button
-                    className="api-secondary"
-                    onClick={() => {
-                      setMode('cancel')
-                      setReason('')
-                      setError('')
-                    }}
-                  >
-                    Cancelar cita
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    className="api-primary"
-                    disabled={busy}
-                    onClick={() => {
-                      void save()
-                    }}
-                  >
-                    {busy ? 'Guardando…' : 'Confirmar cambio'}
-                  </button>
-                  <button
-                    className="api-secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      setMode('detail')
-                      setError('')
-                    }}
-                  >
-                    Volver
-                  </button>
-                </>
+          {mode === 'reschedule' ? (
+            <RescheduleForm
+              appointment={selected}
+              onClose={() => setMode('detail')}
+              onBusyChange={setBusy}
+              onRescheduled={(result) => {
+                setSelected(result.appointment)
+                setMode('detail')
+                setNotice('Tu cita se reprogramó correctamente.')
+                query.reload()
+              }}
+            />
+          ) : (
+            <>
+              <div className="mb-3 flex flex-wrap items-center gap-2.5">
+                <span
+                  className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[selected.status]}`}
+                >
+                  {selected.status.charAt(0).toUpperCase() + selected.status.slice(1)}
+                </span>
+              </div>
+              <p className="text-sm text-stone">
+                {formatDateTimeLabel(selected.date, selected.startTime, { includeYear: true })}
+              </p>
+              <ServiceResults services={selected.services} />
+              {selected.payments.length > 0 && (
+                <div className="my-4 rounded-card bg-sand p-4 text-sm">
+                  <p className="font-semibold">Pagado: S/ {selected.totalPaid.toFixed(2)}</p>
+                </div>
               )}
-            </div>
+              {selected.cancellationReason && (
+                <p className="my-4 rounded-card bg-sand p-4 text-sm">
+                  {selected.cancellationReason}
+                </p>
+              )}
+              {mode === 'cancel' && (
+                <label className="my-6 block text-sm font-semibold">
+                  Motivo (opcional)
+                  <textarea
+                    className="api-input mt-2"
+                    maxLength={2000}
+                    value={reason}
+                    disabled={busy}
+                    onChange={(event) => setReason(event.target.value)}
+                  />
+                </label>
+              )}
+              <Feedback error={error} />
+              {selected.status === 'confirmada' && new Date(selected.startsAt) > new Date() && (
+                <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
+                  {mode === 'detail' ? (
+                    <>
+                      <button
+                        className="api-primary"
+                        onClick={() => {
+                          setMode('reschedule')
+                          setError('')
+                        }}
+                      >
+                        Reprogramar
+                      </button>
+                      <button
+                        className="api-secondary"
+                        onClick={() => {
+                          setMode('cancel')
+                          setReason('')
+                          setError('')
+                        }}
+                      >
+                        Cancelar cita
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        className="api-primary"
+                        disabled={busy}
+                        onClick={() => {
+                          void save()
+                        }}
+                      >
+                        {busy ? 'Guardando…' : 'Confirmar cancelación'}
+                      </button>
+                      <button
+                        className="api-secondary"
+                        disabled={busy}
+                        onClick={() => {
+                          setMode('detail')
+                          setError('')
+                        }}
+                      >
+                        Volver
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </>
           )}
-        </Modal>
-      )}
-      {selected && mode === 'reschedule' && (
-        <RescheduleDialog
-          appointment={selected}
-          onClose={() => setMode('detail')}
-          onRescheduled={(result) => {
-            setSelected(result.appointment)
-            setMode('detail')
-            setNotice('Tu cita se reprogramó correctamente.')
-            query.reload()
-          }}
-        />
+        </Drawer>
       )}
     </main>
   )

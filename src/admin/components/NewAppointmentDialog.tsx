@@ -4,7 +4,7 @@ import type { ClientDto } from '../../shared/api/types'
 import { createClient, mapClient, saveAppointment } from '../../shared/agenda/agendaService'
 import type { Client, ClientInput, CreatedAppointment } from '../../shared/agenda/types'
 import { BookingForm } from '../../shared/components/BookingForm'
-import { Feedback, Modal } from '../../shared/components/Forms'
+import { Feedback } from '../../shared/components/Forms'
 import { ClientFields } from './ClientFields'
 
 export function NewAppointmentDialog({
@@ -43,96 +43,139 @@ export function NewAppointmentDialog({
   )
 
   return (
-    <Modal title="Nueva cita" busy={busy} onClose={onClose}>
-      <fieldset disabled={busy} className="mb-8 space-y-5 border-b border-line pb-7">
-        <div className="flex flex-wrap gap-3">
+    <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8" aria-busy={busy}>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
           <button
             type="button"
-            className={mode === 'existing' ? 'api-primary' : 'api-secondary'}
-            onClick={() => setMode('existing')}
-          >
-            Cliente existente
-          </button>
-          <button
-            type="button"
-            className={mode === 'new' ? 'api-primary' : 'api-secondary'}
-            onClick={() => setMode('new')}
-          >
-            Crear ficha
-          </button>
-        </div>
-        {mode === 'existing' ? (
-          <>
-            <label className="block text-sm font-semibold">
-              Buscar por nombre, DNI o teléfono
-              <input
-                className="api-input mt-2"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </label>
-            <Feedback loading={clients.loading} error={clients.error} onRetry={clients.reload} />
-            <label className="block text-sm font-semibold">
-              Cliente
-              <select
-                className="api-input mt-2"
-                value={clientId}
-                onChange={(event) => setClientId(event.target.value)}
-              >
-                <option value="">Seleccionar cliente</option>
-                {matches.map((client) => (
-                  <option value={client.id} key={client.id}>
-                    {client.name}{' '}
-                    {client.documentNumber &&
-                      `· ${client.documentTypeCode || 'DOC'} ${client.documentNumber}`}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </>
-        ) : createdClient ? (
-          <p className="rounded-card bg-sand p-4 text-sm">
-            La ficha de {createdClient.name} está creada. Se utilizará al confirmar o reintentar
-            esta reserva.
-          </p>
-        ) : (
-          <ClientFields
-            idPrefix="new-booking-client"
-            value={value}
-            onChange={(field, next) => setValue({ ...value, [field]: next })}
-          />
-        )}
-      </fieldset>
-      {allowInternal && (
-        <label className="mb-6 flex items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            checked={internal}
             disabled={busy}
-            onChange={(event) => setInternal(event.target.checked)}
-          />
-          Utilizar el catálogo interno y definir el horario
-        </label>
-      )}
-      <BookingForm
-        key={String(internal)}
-        internal={internal}
-        onSave={async (input) => {
-          setBusy(true)
-          try {
-            let selectedClient = clientId
-            if (mode === 'new') {
-              const client = createdClient ?? (await createClient(value)).client
-              setCreatedClient(client)
-              selectedClient = client.id
+            onClick={onClose}
+            className="mb-2 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-stone transition hover:text-graphite disabled:opacity-50"
+          >
+            <span aria-hidden="true">←</span>
+            <span>Volver a la agenda</span>
+          </button>
+          <h1 className="font-display text-3xl">Nueva cita</h1>
+          <p className="mt-1 text-sm text-stone">
+            Selecciona o registra a la cliente y define los servicios y horario.
+          </p>
+        </div>
+        <button type="button" disabled={busy} className="api-secondary" onClick={onClose}>
+          Cancelar
+        </button>
+      </div>
+
+      <section className="api-panel">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl">1. Cliente</h2>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              className={mode === 'existing' ? 'api-primary' : 'api-secondary'}
+              onClick={() => setMode('existing')}
+            >
+              Cliente existente
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className={mode === 'new' ? 'api-primary' : 'api-secondary'}
+              onClick={() => setMode('new')}
+            >
+              Crear ficha
+            </button>
+          </div>
+        </div>
+        <fieldset disabled={busy} className="space-y-5">
+          {mode === 'existing' ? (
+            <div className="grid gap-5 md:grid-cols-2">
+              <label className="block text-sm font-semibold">
+                Buscar por nombre, DNI o teléfono
+                <input
+                  className="api-input mt-2"
+                  placeholder="Ej. María, 7234…"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </label>
+              <label className="block text-sm font-semibold">
+                Cliente
+                <select
+                  className="api-input mt-2"
+                  value={clientId}
+                  onChange={(event) => setClientId(event.target.value)}
+                >
+                  <option value="">Seleccionar cliente</option>
+                  {matches.map((client) => (
+                    <option value={client.id} key={client.id}>
+                      {client.name}{' '}
+                      {client.documentNumber &&
+                        `· ${client.documentTypeCode || 'DOC'} ${client.documentNumber}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(clients.loading || clients.error) && (
+                <div className="md:col-span-2">
+                  <Feedback
+                    loading={clients.loading}
+                    error={clients.error}
+                    onRetry={clients.reload}
+                  />
+                </div>
+              )}
+            </div>
+          ) : createdClient ? (
+            <p className="rounded-card bg-sand p-4 text-sm">
+              La ficha de {createdClient.name} está creada. Se utilizará al confirmar o reintentar
+              esta reserva.
+            </p>
+          ) : (
+            <ClientFields
+              idPrefix="new-booking-client"
+              value={value}
+              onChange={(field, next) => setValue({ ...value, [field]: next })}
+            />
+          )}
+        </fieldset>
+      </section>
+
+      <section className="api-panel">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl">2. Servicios y horario</h2>
+          {allowInternal && (
+            <label className="flex items-center gap-2.5 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={internal}
+                disabled={busy}
+                onChange={(event) => setInternal(event.target.checked)}
+              />
+              Utilizar el catálogo interno y definir el horario
+            </label>
+          )}
+        </div>
+        <BookingForm
+          key={String(internal)}
+          internal={internal}
+          onSave={async (input) => {
+            setBusy(true)
+            try {
+              let selectedClient = clientId
+              if (mode === 'new') {
+                const client = createdClient ?? (await createClient(value)).client
+                setCreatedClient(client)
+                selectedClient = client.id
+              }
+              if (!selectedClient) throw new Error('Selecciona una ficha de cliente para reservar.')
+              onCreated(await saveAppointment({ ...input, clientId: selectedClient }))
+            } finally {
+              setBusy(false)
             }
-            if (!selectedClient) throw new Error('Selecciona una ficha de cliente para reservar.')
-            onCreated(await saveAppointment({ ...input, clientId: selectedClient }))
-          } finally {
-            setBusy(false)
-          }
-        }}
-      />
-    </Modal>
+          }}
+        />
+      </section>
+    </main>
   )
 }

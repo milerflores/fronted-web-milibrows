@@ -9,7 +9,7 @@ import type {
   SupplyAssignmentDto,
   SupplyDto,
 } from '../../shared/api/types'
-import { Feedback, Field, Modal } from '../../shared/components/Forms'
+import { Drawer, Feedback, Field } from '../../shared/components/Forms'
 
 function SupplyEditorModal({
   record,
@@ -82,7 +82,12 @@ function SupplyEditorModal({
   }
 
   return (
-    <Modal title={record ? 'Editar insumo' : 'Nuevo insumo'} busy={busy} onClose={onClose}>
+    <Drawer
+      eyebrow="Inventario"
+      title={record ? 'Editar insumo' : 'Nuevo insumo'}
+      busy={busy}
+      onClose={onClose}
+    >
       <form onSubmit={submit} className="space-y-5">
         <Field
           label="Nombre"
@@ -173,7 +178,7 @@ function SupplyEditorModal({
           </div>
         )}
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 
@@ -219,7 +224,7 @@ function MovementModal({
   }
 
   return (
-    <Modal title="Registrar movimiento de stock" busy={busy} onClose={onClose}>
+    <Drawer eyebrow="Inventario" title="Registrar movimiento de stock" busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <label className="block text-sm font-semibold">
           Insumo
@@ -284,7 +289,7 @@ function MovementModal({
           {busy ? 'Guardando…' : 'Registrar movimiento'}
         </button>
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 
@@ -329,7 +334,7 @@ function AssignSupplyModal({
   }
 
   return (
-    <Modal title="Entregar insumo a estilista" busy={busy} onClose={onClose}>
+    <Drawer eyebrow="Inventario" title="Entregar insumo a estilista" busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <label className="block text-sm font-semibold">
           Insumo
@@ -389,7 +394,7 @@ function AssignSupplyModal({
           {busy ? 'Entregando…' : 'Registrar entrega'}
         </button>
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 

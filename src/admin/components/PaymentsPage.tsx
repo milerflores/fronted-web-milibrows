@@ -10,7 +10,7 @@ import type {
   PaymentMethodDto,
 } from '../../shared/api/types'
 import { addDays, dateFromKey, dateKey, todayKey } from '../../shared/agenda/dates'
-import { EmptyState, Feedback, Field, Modal } from '../../shared/components/Forms'
+import { Drawer, EmptyState, Feedback, Field } from '../../shared/components/Forms'
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
 
@@ -26,6 +26,8 @@ export function RegisterPaymentModal({
   methods,
   onClose,
   onSaved,
+  embedded = false,
+  onBusyChange,
 }: {
   fixedAppointment?: {
     id: string
@@ -37,6 +39,8 @@ export function RegisterPaymentModal({
   methods: PaymentMethodDto[]
   onClose: () => void
   onSaved: (message: string) => void
+  embedded?: boolean
+  onBusyChange?: (busy: boolean) => void
 }) {
   const completed = useApi<AppointmentDto[]>(
     fixedAppointment ? null : '/citas?estado=completada',
@@ -136,6 +140,7 @@ export function RegisterPaymentModal({
     }
     saving.current = true
     setBusy(true)
+    onBusyChange?.(true)
     setError('')
     try {
       if (applyDiscount && canApplyDiscount && selectedDiscountService) {
@@ -167,12 +172,12 @@ export function RegisterPaymentModal({
     } finally {
       saving.current = false
       setBusy(false)
+      onBusyChange?.(false)
     }
   }
 
-  return (
-    <Modal title="Registrar cobro" busy={busy} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-5" aria-busy={busy}>
+  const formContent = (
+    <form onSubmit={submit} className="space-y-5" aria-busy={busy}>
         {fixedAppointment ? (
           <p className="rounded-card bg-sand p-4 text-sm">
             {fixedAppointment.label} · Total a cobrar:{' '}
@@ -345,11 +350,24 @@ export function RegisterPaymentModal({
           onChange={(event) => setReference(event.target.value)}
         />
         <Feedback error={error} />
-        <button className="api-primary" disabled={busy || !methods.length}>
-          {busy ? 'Registrando…' : 'Confirmar cobro'}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button className="api-primary" disabled={busy || !methods.length}>
+            {busy ? 'Registrando…' : 'Confirmar cobro'}
+          </button>
+          {embedded && (
+            <button type="button" className="api-secondary" disabled={busy} onClick={onClose}>
+              Volver
+            </button>
+          )}
+        </div>
       </form>
-    </Modal>
+  )
+
+  if (embedded) return formContent
+  return (
+    <Drawer eyebrow="Cobros" title="Registrar cobro" busy={busy} onClose={onClose}>
+      {formContent}
+    </Drawer>
   )
 }
 
@@ -387,7 +405,7 @@ function VoidPaymentModal({
     }
   }
   return (
-    <Modal title={`Anular cobro #${payment.id}`} busy={busy} onClose={onClose}>
+    <Drawer eyebrow="Cobros" title={`Anular cobro #${payment.id}`} busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <p className="rounded-card bg-sand p-4 text-sm">
           {payment.metodo?.nombre} · S/ {payment.importe}. Se revertirán
@@ -405,11 +423,16 @@ function VoidPaymentModal({
           />
         </label>
         <Feedback error={error} />
-        <button className="api-primary" disabled={busy}>
-          {busy ? 'Anulando…' : 'Confirmar anulación'}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button className="api-primary" disabled={busy}>
+            {busy ? 'Anulando…' : 'Confirmar anulación'}
+          </button>
+          <button type="button" className="api-secondary" disabled={busy} onClick={onClose}>
+            Cancelar
+          </button>
+        </div>
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 

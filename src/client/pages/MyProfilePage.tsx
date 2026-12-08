@@ -14,7 +14,7 @@ import {
 } from '../../shared/agenda/agendaService'
 import { restoreSession } from '../../shared/agenda/authService'
 import { formatDateTimeLabel, formatHumanDate } from '../../shared/agenda/dates'
-import { EmptyState, Feedback, Field, Modal, ServiceResults } from '../../shared/components/Forms'
+import { Drawer, EmptyState, Feedback, Field, ServiceResults } from '../../shared/components/Forms'
 import { ChangePasswordSection } from '../../shared/components/ChangePasswordSection'
 import type { ClientInput } from '../../shared/agenda/types'
 
@@ -183,7 +183,7 @@ function ProfileEditor({
     }
   }
   return (
-    <Modal title="Mis datos de contacto" onClose={onClose} busy={busy}>
+    <Drawer eyebrow="Mi perfil" title="Mis datos de contacto" onClose={onClose} busy={busy}>
       <form onSubmit={submit} className="space-y-5">
         <Field
           label="Nombre"
@@ -222,11 +222,16 @@ function ProfileEditor({
           onChange={(event) => setValue({ ...value, email: event.target.value })}
         />
         <Feedback error={error} />
-        <button disabled={busy} className="api-primary">
-          {busy ? 'Guardando…' : 'Guardar datos'}
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button disabled={busy} className="api-primary">
+            {busy ? 'Guardando…' : 'Guardar datos'}
+          </button>
+          <button type="button" disabled={busy} className="api-secondary" onClick={onClose}>
+            Cancelar
+          </button>
+        </div>
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 

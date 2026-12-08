@@ -11,7 +11,7 @@ import type {
 } from '../../shared/api/types'
 import { mapAppointment } from '../../shared/agenda/agendaService'
 import { restoreSession } from '../../shared/agenda/authService'
-import { Feedback, Field, Modal, ServiceResults } from '../../shared/components/Forms'
+import { Drawer, Feedback, Field, ServiceResults } from '../../shared/components/Forms'
 import { ScheduleEditor } from './ScheduleEditor'
 
 const roleLabels: Record<string, string> = {
@@ -75,7 +75,7 @@ function EmployeeCreator({ onClose, onSaved }: { onClose: () => void; onSaved: (
     }
   }
   return (
-    <Modal title="Agregar personal" onClose={onClose} busy={busy}>
+    <Drawer eyebrow="Personal" title="Agregar personal" size="lg" onClose={onClose} busy={busy}>
       <form onSubmit={submit} className="space-y-5">
         <Field
           label="Nombre"
@@ -188,7 +188,7 @@ function EmployeeCreator({ onClose, onSaved }: { onClose: () => void; onSaved: (
           {busy ? 'Creando…' : 'Crear cuenta y perfil'}
         </button>
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 
@@ -382,8 +382,28 @@ function EmployeeEditor({
   }
 
   return (
-    <Modal title={displayName} busy={busy} onClose={onClose}>
-      <nav aria-label="Configuración del empleado" className="mb-6 flex flex-wrap gap-2">
+    <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8" aria-busy={busy}>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            className="mb-2 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-stone transition hover:text-graphite disabled:opacity-50"
+          >
+            <span aria-hidden="true">←</span>
+            <span>Volver al personal</span>
+          </button>
+          <p className="text-xs font-semibold tracking-[.16em] text-caramel-dark uppercase">
+            Personal · {roleLabel(initial.cuenta.roles[0])}
+          </p>
+          <h1 className="mt-1 font-display text-3xl">{displayName}</h1>
+          <p className="mt-1 text-sm text-stone">{initial.cuenta.correo}</p>
+        </div>
+      </div>
+
+      <section className="api-panel">
+        <nav aria-label="Configuración del empleado" className="mb-6 flex flex-wrap gap-2 border-b border-line pb-5">
         {tabs.map((item) => (
           <button
             type="button"
@@ -741,7 +761,8 @@ function EmployeeEditor({
           )}
         </form>
       )}
-    </Modal>
+      </section>
+    </main>
   )
 }
 
@@ -756,6 +777,22 @@ export function PersonnelAccountsSection() {
       .toLowerCase()
       .includes(search.toLowerCase()),
   )
+  if (editing && editing !== 'new') {
+    return (
+      <EmployeeEditor
+        initial={editing}
+        services={services.data ?? []}
+        onClose={() => setEditing(null)}
+        onSaved={employees.reload}
+        onDeleted={() => {
+          setEditing(null)
+          employees.reload()
+          setNotice('Registro de personal eliminado correctamente.')
+        }}
+      />
+    )
+  }
+
   return (
     <main className="mx-auto max-w-6xl space-y-7 px-5 py-8 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -839,19 +876,6 @@ export function PersonnelAccountsSection() {
             setEditing(null)
             employees.reload()
             setNotice('Cuenta creada. Configura sus servicios y jornada desde Gestionar.')
-          }}
-        />
-      )}
-      {editing && editing !== 'new' && (
-        <EmployeeEditor
-          initial={editing}
-          services={services.data ?? []}
-          onClose={() => setEditing(null)}
-          onSaved={employees.reload}
-          onDeleted={() => {
-            setEditing(null)
-            employees.reload()
-            setNotice('Registro de personal eliminado correctamente.')
           }}
         />
       )}

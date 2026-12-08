@@ -261,6 +261,88 @@ export function Modal({
     </dialog>
   )
 }
+export function Drawer({
+  title,
+  eyebrow,
+  onBack,
+  backLabel = 'Volver',
+  children,
+  onClose,
+  busy = false,
+  size = 'md',
+}: {
+  title: string
+  eyebrow?: string
+  onBack?: () => void
+  backLabel?: string
+  children: ReactNode
+  onClose: () => void
+  busy?: boolean
+  size?: 'md' | 'lg'
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const mounted = useRef(false)
+  const titleId = useId()
+  useEffect(() => {
+    mounted.current = true
+    const dialog = ref.current
+    if (dialog && !dialog.open) dialog.showModal()
+    return () => {
+      mounted.current = false
+      if (dialog?.open) dialog.close()
+    }
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      className={`api-drawer ${size === 'lg' ? 'api-drawer--lg' : ''}`}
+      onClose={() => {
+        if (mounted.current && !ref.current?.open) onClose()
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current && !busy) onClose()
+      }}
+      onCancel={(event) => {
+        if (busy) event.preventDefault()
+      }}
+    >
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line bg-ivory/60 px-6 py-5 sm:px-7">
+        <div className="min-w-0">
+          {onBack && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onBack}
+              className="mb-2 inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-stone transition hover:text-graphite disabled:opacity-50"
+            >
+              <span aria-hidden="true">←</span>
+              <span>{backLabel}</span>
+            </button>
+          )}
+          {eyebrow && (
+            <p className="text-xs font-semibold tracking-[.12em] text-caramel-dark uppercase">
+              {eyebrow}
+            </p>
+          )}
+          <h2 id={titleId} className="mt-0.5 truncate font-display text-2xl">
+            {title}
+          </h2>
+        </div>
+        <button
+          type="button"
+          className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-white text-xl leading-none text-graphite transition hover:bg-sand focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50"
+          aria-label="Cerrar panel"
+          disabled={busy}
+          onClick={onClose}
+        >
+          ×
+        </button>
+      </div>
+      <div className="api-drawer__body p-6 sm:p-7">{children}</div>
+    </dialog>
+  )
+}
 export function ServiceResults({
   services,
 }: {

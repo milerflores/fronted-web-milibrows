@@ -145,9 +145,55 @@
   backdrop-filter: blur(2px);
   animation: api-backdrop-in 0.16s ease-out;
 }
+.api-drawer {
+  width: min(580px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-left: 1px solid var(--color-line);
+  border-radius: 0;
+  background: var(--color-white);
+  color: var(--color-graphite);
+  box-shadow: -16px 0 48px rgb(26 26 26 / 14%);
+}
+.api-drawer--lg {
+  width: min(740px, 100vw);
+}
+@keyframes api-drawer-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.api-drawer[open] {
+  display: flex;
+  flex-direction: column;
+  animation: api-drawer-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.api-drawer__body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(111 107 100 / 40%) transparent;
+}
+.api-drawer::backdrop {
+  background: rgb(43 43 43 / 28%);
+  animation: api-backdrop-in 0.18s ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
   .api-modal[open],
-  .api-modal::backdrop {
+  .api-modal::backdrop,
+  .api-drawer[open],
+  .api-drawer::backdrop {
     animation: none;
   }
 }

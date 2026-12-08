@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { apiAssetUrl, request, resource } from '../../shared/api/http'
 import { useApi } from '../../shared/api/useApi'
 import type { ServiceDto } from '../../shared/api/types'
-import { Feedback, Field, Modal } from '../../shared/components/Forms'
+import { Drawer, Feedback, Field } from '../../shared/components/Forms'
 
 function ServiceEditor({
   record,
@@ -79,7 +79,12 @@ function ServiceEditor({
     }
   }
   return (
-    <Modal title={record ? 'Editar servicio' : 'Nuevo servicio'} busy={busy} onClose={onClose}>
+    <Drawer
+      eyebrow="Servicios"
+      title={record ? 'Editar servicio' : 'Nuevo servicio'}
+      busy={busy}
+      onClose={onClose}
+    >
       <form onSubmit={submit} aria-busy={busy}>
         <fieldset disabled={busy} className="space-y-5">
           <Field
@@ -233,7 +238,7 @@ function ServiceEditor({
           )}
         </fieldset>
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 

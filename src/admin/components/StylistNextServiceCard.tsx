@@ -8,7 +8,7 @@ import type {
   AppointmentService,
   CreatedAppointment,
 } from '../../shared/agenda/types'
-import { Feedback, Modal } from '../../shared/components/Forms'
+import { Drawer, Feedback } from '../../shared/components/Forms'
 
 type ServiceAction = 'iniciar' | 'terminar' | 'reiniciar'
 
@@ -98,7 +98,7 @@ export function ServiceStateConfirmModal({
   }
 
   return (
-    <Modal title={meta.title} busy={busy} onClose={onClose}>
+    <Drawer eyebrow="Mi agenda" title={meta.title} busy={busy} onClose={onClose}>
       <p className="text-sm leading-relaxed text-stone">{meta.question(service, clientName)}</p>
       <div className="mt-4">
         <Feedback error={error} />
@@ -111,7 +111,7 @@ export function ServiceStateConfirmModal({
           Cancelar
         </button>
       </div>
-    </Modal>
+    </Drawer>
   )
 }
 
@@ -171,6 +171,8 @@ export function StylistNextServiceCard({
   onUpdated: (result: CreatedAppointment, msg: string) => void
 }) {
   const [confirmAction, setConfirmAction] = useState<ServiceAction | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [actionError, setActionError] = useState('')
   const entry = findNextStylistService(appointments, stylistId)
 
   if (!entry) return null
@@ -178,102 +180,155 @@ export function StylistNextServiceCard({
   const { appointment, service } = entry
   const clientName = appointment.client?.name ?? `Cliente ${appointment.clientId}`
   const isInProgress = service.result === 'en_proceso'
+  const activeMeta = confirmAction ? actionMeta[confirmAction] : null
+
+  async function confirmInlineAction() {
+    if (!confirmAction || !activeMeta || busy) return
+    setBusy(true)
+    setActionError('')
+    try {
+      const dto = await resource<AppointmentDto>(
+        `/citas/${appointment.id}/servicios/${service.id}`,
+        'PATCH',
+        { estado_servicio: activeMeta.targetState },
+      )
+      const mapped = mapAppointment(dto)
+      setConfirmAction(null)
+      onUpdated(
+        { appointment: mapped },
+        activeMeta.successMessage(service, mapped.status === 'completada'),
+      )
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : 'No se pudo actualizar el servicio.')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
-    <>
-      <section
-        aria-label={isInProgress ? 'Atención en proceso' : 'Próxima atención'}
-        className="relative overflow-hidden rounded-[22px] border border-[#B8C4A6] bg-[#E8EFE0] p-6 text-graphite shadow-card sm:p-7"
-      >
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span
-                className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-bold tracking-[.08em] uppercase ${
-                  isInProgress
-                    ? 'bg-[#4E5A3C] text-ivory'
-                    : 'bg-[#666B54] text-ivory'
-                }`}
-              >
-                {isInProgress && (
-                  <span
-                    aria-hidden="true"
-                    className="size-2 rounded-full bg-champagne"
-                  />
-                )}
-                {isInProgress ? 'Atención en proceso' : 'Próxima atención'}
-              </span>
-              <span className="text-xs font-semibold text-[#484D3D]">
-                {service.agreedDuration} min
-              </span>
-            </div>
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-black sm:text-3xl">
-              {service.serviceName}
-            </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#484D3D]">
-              <span className="font-semibold text-[#2E3524]">
-                {formatHumanDate(appointment.date)} · {service.startTime} –{' '}
-                {endTime(service.startTime, service.agreedDuration)}
-              </span>
-              <span aria-hidden="true" className="hidden text-[#94A181] sm:inline">
-                •
-              </span>
-              <span>
-                Clienta: <strong className="font-semibold text-black">{clientName}</strong>
-              </span>
-            </div>
+    <section
+      aria-label={isInProgress ? 'Atención en proceso' : 'Próxima atención'}
+      className="relative overflow-hidden rounded-[22px] border border-[#B8C4A6] bg-[#E8EFE0] p-6 text-graphite shadow-card sm:p-7"
+    >
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-bold tracking-[.08em] uppercase ${
+                isInProgress ? 'bg-[#4E5A3C] text-ivory' : 'bg-[#666B54] text-ivory'
+              }`}
+            >
+              {isInProgress && (
+                <span aria-hidden="true" className="size-2 rounded-full bg-champagne" />
+              )}
+              {isInProgress ? 'Atención en proceso' : 'Próxima atención'}
+            </span>
+            <span className="text-xs font-semibold text-[#484D3D]">
+              {service.agreedDuration} min
+            </span>
           </div>
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-black sm:text-3xl">
+            {service.serviceName}
+          </h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#484D3D]">
+            <span className="font-semibold text-[#2E3524]">
+              {formatHumanDate(appointment.date)} · {service.startTime} –{' '}
+              {endTime(service.startTime, service.agreedDuration)}
+            </span>
+            <span aria-hidden="true" className="hidden text-[#94A181] sm:inline">
+              •
+            </span>
+            <span>
+              Clienta: <strong className="font-semibold text-black">{clientName}</strong>
+            </span>
+          </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
-            {!isInProgress ? (
-              <button
-                type="button"
-                className="inline-flex cursor-pointer items-center justify-center rounded-full bg-[#4E5A3C] px-5 py-2.5 text-sm font-semibold text-ivory transition hover:bg-[#3F4930]"
-                onClick={() => setConfirmAction('iniciar')}
-              >
-                Iniciar atención
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center justify-center rounded-full bg-[#4E5A3C] px-5 py-2.5 text-sm font-semibold text-ivory transition hover:bg-[#3F4930]"
-                  onClick={() => setConfirmAction('terminar')}
-                >
-                  Terminar atención
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#96A583] bg-white/75 px-4 py-2.5 text-sm font-semibold text-[#2E3524] transition hover:bg-white"
-                  onClick={() => setConfirmAction('reiniciar')}
-                >
-                  Reiniciar
-                </button>
-              </>
-            )}
+        <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+          {!isInProgress ? (
             <button
               type="button"
-              className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#96A583] bg-transparent px-4 py-2.5 text-sm font-semibold text-[#2E3524] transition hover:bg-white/60"
-              onClick={() => onSelectAppointment(appointment, service.id)}
+              disabled={busy}
+              className="inline-flex cursor-pointer items-center justify-center rounded-full bg-[#4E5A3C] px-5 py-2.5 text-sm font-semibold text-ivory transition hover:bg-[#3F4930] disabled:opacity-50"
+              onClick={() => {
+                setActionError('')
+                setConfirmAction('iniciar')
+              }}
             >
-              Ver detalle
+              Iniciar atención
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                className="inline-flex cursor-pointer items-center justify-center rounded-full bg-[#4E5A3C] px-5 py-2.5 text-sm font-semibold text-ivory transition hover:bg-[#3F4930] disabled:opacity-50"
+                onClick={() => {
+                  setActionError('')
+                  setConfirmAction('terminar')
+                }}
+              >
+                Terminar atención
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#96A583] bg-white/75 px-4 py-2.5 text-sm font-semibold text-[#2E3524] transition hover:bg-white disabled:opacity-50"
+                onClick={() => {
+                  setActionError('')
+                  setConfirmAction('reiniciar')
+                }}
+              >
+                Reiniciar
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            disabled={busy}
+            className="inline-flex cursor-pointer items-center justify-center rounded-full border border-[#96A583] bg-transparent px-4 py-2.5 text-sm font-semibold text-[#2E3524] transition hover:bg-white/60 disabled:opacity-50"
+            onClick={() => onSelectAppointment(appointment, service.id)}
+          >
+            Ver detalle
+          </button>
+        </div>
+      </div>
+
+      {activeMeta && (
+        <div
+          role="region"
+          aria-label={activeMeta.title}
+          className="mt-5 flex flex-col gap-3 rounded-2xl border border-[#B8C4A6] bg-white/85 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#2E3524]">
+              {activeMeta.question(service, clientName)}
+            </p>
+            {actionError && <Feedback error={actionError} />}
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              className="api-primary"
+              onClick={() => void confirmInlineAction()}
+            >
+              {busy ? activeMeta.busyLabel : activeMeta.confirmLabel}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="api-secondary"
+              onClick={() => {
+                setConfirmAction(null)
+                setActionError('')
+              }}
+            >
+              Cancelar
             </button>
           </div>
         </div>
-      </section>
-      {confirmAction && (
-        <ServiceStateConfirmModal
-          appointmentId={appointment.id}
-          service={service}
-          clientName={clientName}
-          action={confirmAction}
-          onClose={() => setConfirmAction(null)}
-          onDone={(updated, msg) => {
-            setConfirmAction(null)
-            onUpdated({ appointment: updated }, msg)
-          }}
-        />
       )}
-    </>
+    </section>
   )
 }

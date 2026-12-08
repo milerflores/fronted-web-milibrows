@@ -7,16 +7,18 @@ import { rescheduleAppointment } from '../agenda/agendaService'
 import { availableStartTimes } from '../agenda/availability'
 import { endTime, formatStudioDays, todayKey } from '../agenda/dates'
 import type { Appointment, CreatedAppointment } from '../agenda/types'
-import { Feedback, Field, Modal } from './Forms'
+import { Drawer, Feedback, Field } from './Forms'
 
-export function RescheduleDialog({
+export function RescheduleForm({
   appointment,
   onClose,
   onRescheduled,
+  onBusyChange,
 }: {
   appointment: Appointment
   onClose: () => void
   onRescheduled: (result: CreatedAppointment) => void
+  onBusyChange?: (busy: boolean) => void
 }) {
   const [date, setDate] = useState(appointment.date < todayKey() ? todayKey() : appointment.date)
   const [employeeId, setEmployeeId] = useState(appointment.stylistId)
@@ -49,6 +51,7 @@ export function RescheduleDialog({
     }
     saving.current = true
     setBusy(true)
+    onBusyChange?.(true)
     try {
       let cursor = validTime
       const services = pendingServices.map((service) => {
@@ -76,95 +79,116 @@ export function RescheduleDialog({
     } finally {
       saving.current = false
       setBusy(false)
+      onBusyChange?.(false)
     }
   }
 
   return (
-    <Modal title="Reprogramar cita" busy={busy} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-5" aria-busy={busy}>
-        <p className="rounded-card bg-sand p-4 text-sm">
-          Cita actual · {appointment.date} · {appointment.startTime} · {appointment.stylistName}
-        </p>
-        <p className="text-sm text-stone">
-          Selecciona el nuevo horario. Se conservarán los servicios, los precios y los {duration}{' '}
-          minutos acordados.
-        </p>
-        <Field
-          label="Nueva fecha"
-          type="date"
+    <form onSubmit={submit} className="space-y-5" aria-busy={busy}>
+      <p className="rounded-card bg-sand p-4 text-sm">
+        Cita actual · {appointment.date} · {appointment.startTime} · {appointment.stylistName}
+      </p>
+      <p className="text-sm text-stone">
+        Selecciona el nuevo horario. Se conservarán los servicios, los precios y los {duration}{' '}
+        minutos acordados.
+      </p>
+      <Field
+        label="Nueva fecha"
+        type="date"
+        required
+        min={todayKey()}
+        value={date}
+        disabled={busy}
+        onChange={(event) => {
+          setDate(event.target.value)
+          setTime('')
+          setError('')
+        }}
+      />
+      <Feedback
+        loading={availability.loading}
+        error={availability.error}
+        onRetry={availability.reload}
+      />
+      <label className="block text-sm font-semibold">
+        Estilista
+        <select
+          className="api-input mt-2"
           required
-          min={todayKey()}
-          value={date}
-          disabled={busy}
+          disabled={busy || availability.loading || !!availability.error}
+          value={employee ? employeeId : ''}
           onChange={(event) => {
-            setDate(event.target.value)
+            setEmployeeId(event.target.value)
             setTime('')
-            setError('')
           }}
-        />
-        <Feedback
-          loading={availability.loading}
-          error={availability.error}
-          onRetry={availability.reload}
-        />
-        <label className="block text-sm font-semibold">
-          Estilista
-          <select
-            className="api-input mt-2"
-            required
-            disabled={busy || availability.loading || !!availability.error}
-            value={employee ? employeeId : ''}
-            onChange={(event) => {
-              setEmployeeId(event.target.value)
-              setTime('')
-            }}
-          >
-            <option value="">Seleccionar estilista</option>
-            {availability.data
-              ?.filter((item) => item.intervalos.length > 0)
-              .map((item) => (
-                <option key={item.id_empleado} value={item.id_empleado}>
-                  {item.nombre_completo}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="block text-sm font-semibold">
-          Hora disponible
-          <select
-            className="api-input mt-2"
-            required
-            disabled={busy || availability.loading || !times.length}
-            value={validTime}
-            onChange={(event) => setTime(event.target.value)}
-          >
-            <option value="">Seleccionar hora</option>
-            {times.map((start) => (
-              <option key={start} value={start}>
-                {start} – {endTime(start, duration)}
+        >
+          <option value="">Seleccionar estilista</option>
+          {availability.data
+            ?.filter((item) => item.intervalos.length > 0)
+            .map((item) => (
+              <option key={item.id_empleado} value={item.id_empleado}>
+                {item.nombre_completo}
               </option>
             ))}
-          </select>
-        </label>
-        {availability.data && !availability.data.some((item) => item.intervalos.length > 0) && (
-          <p role="status" className="rounded-card bg-sand p-4 text-sm">
-            No hay horarios disponibles para esta cita en la fecha elegida. Prueba otro día.
-            {studioDays ? ` Días de atención: ${studioDays}.` : ''}
-          </p>
-        )}
-        <Feedback error={error} />
-        <div className="flex flex-wrap gap-3">
-          <button
-            className="api-primary"
-            disabled={busy || availability.loading || !!availability.error || !validTime}
-          >
-            {busy ? 'Guardando…' : 'Guardar nuevo horario'}
-          </button>
-          <button type="button" className="api-secondary" disabled={busy} onClick={onClose}>
-            Volver
-          </button>
-        </div>
-      </form>
-    </Modal>
+        </select>
+      </label>
+      <label className="block text-sm font-semibold">
+        Hora disponible
+        <select
+          className="api-input mt-2"
+          required
+          disabled={busy || availability.loading || !times.length}
+          value={validTime}
+          onChange={(event) => setTime(event.target.value)}
+        >
+          <option value="">Seleccionar hora</option>
+          {times.map((start) => (
+            <option key={start} value={start}>
+              {start} – {endTime(start, duration)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {availability.data && !availability.data.some((item) => item.intervalos.length > 0) && (
+        <p role="status" className="rounded-card bg-sand p-4 text-sm">
+          No hay horarios disponibles para esta cita en la fecha elegida. Prueba otro día.
+          {studioDays ? ` Días de atención: ${studioDays}.` : ''}
+        </p>
+      )}
+      <Feedback error={error} />
+      <div className="flex flex-wrap gap-3">
+        <button
+          className="api-primary"
+          disabled={busy || availability.loading || !!availability.error || !validTime}
+        >
+          {busy ? 'Guardando…' : 'Guardar nuevo horario'}
+        </button>
+        <button type="button" className="api-secondary" disabled={busy} onClick={onClose}>
+          Volver
+        </button>
+      </div>
+    </form>
+  )
+}
+
+export function RescheduleDialog({
+  appointment,
+  onClose,
+  onRescheduled,
+}: {
+  appointment: Appointment
+  onClose: () => void
+  onRescheduled: (result: CreatedAppointment) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <Drawer eyebrow="Agenda" title="Reprogramar cita" busy={busy} onClose={onClose}>
+      <RescheduleForm
+        appointment={appointment}
+        onClose={onClose}
+        onRescheduled={onRescheduled}
+        onBusyChange={setBusy}
+      />
+    </Drawer>
   )
 }

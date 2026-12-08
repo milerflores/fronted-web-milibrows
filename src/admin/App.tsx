@@ -22,10 +22,6 @@ import { MfaPanel } from '../shared/components/MfaPanel'
 import { ChangePasswordSection } from '../shared/components/ChangePasswordSection'
 import { PasswordRecovery } from '../shared/components/PasswordRecovery'
 import { AppointmentDialog } from './components/AppointmentDialog'
-import { AttendanceActionDialog } from './components/AttendanceActionDialog'
-import type { AttendanceAction } from './components/AttendanceActionDialog'
-import { CancelAppointmentDialog } from './components/CancelAppointmentDialog'
-import { RescheduleDialog } from '../shared/components/RescheduleDialog'
 import { NewAppointmentDialog } from './components/NewAppointmentDialog'
 import { ClientsPage } from './components/ClientsPage'
 import { ClientEditorDialog } from './components/ClientEditorDialog'
@@ -275,7 +271,6 @@ interface Summary {
   servicios_realizados: number
   visitas: number
 }
-type Action = { kind: 'reschedule' | 'cancel' | AttendanceAction; appointment: Appointment }
 
 function Workspace({
   session,
@@ -296,13 +291,13 @@ function Workspace({
   const [stylist, setStylist] = useState('')
   const [selected, setSelected] = useState<Appointment | null>(null)
   const [selectedServiceId, setSelectedServiceId] = useState<string | undefined>(undefined)
-  const [action, setAction] = useState<Action | null>(null)
   const [booking, setBooking] = useState(false)
   const [bookingClient, setBookingClient] = useState<Client | undefined>()
   const [editingClient, setEditingClient] = useState<Client | 'new' | null>(null)
   const [profileClient, setProfileClient] = useState<{ id: string; appointmentId?: string } | null>(
     null,
   )
+  const [profileRefreshKey, setProfileRefreshKey] = useState(0)
   const [notice, setNotice] = useState('')
   const queryFrom = agendaMode === 'calendar' ? dateKey(weekStart) : from
   const queryUntil = agendaMode === 'calendar' ? dateKey(addDays(weekStart, 5)) : until
@@ -363,17 +358,11 @@ function Workspace({
   const view = route === 'seguridad' || tabs.some((item) => item.id === route) ? route : 'agenda'
 
   function updated(result: CreatedAppointment, message = 'Cita guardada correctamente.') {
-    setAction(null)
     setBooking(false)
     setSelected(result.appointment)
     query.reload()
     summary.reload()
     setNotice(message)
-  }
-  function startAction(kind: Action['kind'], appointment: Appointment) {
-    setSelected(null)
-    setAction({ kind, appointment })
-    setNotice('')
   }
 
   return (
@@ -392,6 +381,10 @@ function Workspace({
                 key={item.id}
                 href={`#${item.id}`}
                 aria-current={view === item.id ? 'page' : undefined}
+                onClick={() => {
+                  if (booking) setBooking(false)
+                  if (profileClient) setProfileClient(null)
+                }}
                 className={`inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap no-underline transition focus-visible:outline-2 focus-visible:outline-gold ${
                   view === item.id
                     ? 'bg-champagne text-black'
@@ -411,7 +404,36 @@ function Workspace({
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto">
-      {view === 'agenda' && (
+      {profileClient ? (
+        <ClientProfileDialog
+          clientId={profileClient.id}
+          sourceAppointmentId={profileClient.appointmentId}
+          actor={actor}
+          data={data}
+          refreshKey={profileRefreshKey}
+          onClose={() => setProfileClient(null)}
+          onEdit={(client) => setEditingClient(client)}
+          onBook={(client) => {
+            setProfileClient(null)
+            setBookingClient(client)
+            setBooking(true)
+            window.location.hash = 'agenda'
+          }}
+          onOpenAppointment={(item) => {
+            setSelected(item)
+          }}
+        />
+      ) : (
+      <>
+      {view === 'agenda' && booking && (
+        <NewAppointmentDialog
+          allowInternal={session.role === 'administrador'}
+          preferredClient={bookingClient}
+          onClose={() => setBooking(false)}
+          onCreated={updated}
+        />
+      )}
+      {view === 'agenda' && !booking && (
         <main className="mx-auto max-w-7xl space-y-7 px-5 py-8 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-5">
             <div>
@@ -722,9 +744,12 @@ function Workspace({
       {view === 'fidelizacion' && <LoyaltyPage />}
       {view === 'configuracion' && <SettingsPage />}
       {view === 'seguridad' && <SecurityPage session={session} />}
+      </>
+      )}
       </div>
       {selected && (
         <AppointmentDialog
+          key={selected.id}
           appointment={selected}
           focusServiceId={selectedServiceId}
           data={data}
@@ -734,47 +759,11 @@ function Workspace({
             setSelected(null)
             setSelectedServiceId(undefined)
           }}
-          onReschedule={(item) => startAction('reschedule', item)}
-          onCancel={(item) => startAction('cancel', item)}
-          onComplete={(item) => startAction('complete', item)}
-          onNoShow={(item) => startAction('noShow', item)}
           onOpenClient={(item) => {
             setSelected(null)
             setProfileClient({ id: item.clientId, appointmentId: item.id })
           }}
           onUpdated={updated}
-        />
-      )}
-      {action?.kind === 'reschedule' && (
-        <RescheduleDialog
-          appointment={action.appointment}
-          onClose={() => setAction(null)}
-          onRescheduled={updated}
-        />
-      )}
-      {action?.kind === 'cancel' && (
-        <CancelAppointmentDialog
-          appointment={action.appointment}
-          data={data}
-          actor={actor}
-          onClose={() => setAction(null)}
-          onCancelled={updated}
-        />
-      )}
-      {action && (action.kind === 'complete' || action.kind === 'noShow') && (
-        <AttendanceActionDialog
-          appointment={action.appointment}
-          action={action.kind}
-          onClose={() => setAction(null)}
-          onUpdated={updated}
-        />
-      )}
-      {booking && (
-        <NewAppointmentDialog
-          allowInternal={session.role === 'administrador'}
-          preferredClient={bookingClient}
-          onClose={() => setBooking(false)}
-          onCreated={updated}
         />
       )}
       {editingClient && (
@@ -784,35 +773,15 @@ function Workspace({
           onClose={() => setEditingClient(null)}
           onSaved={() => {
             setEditingClient(null)
+            setProfileRefreshKey((k) => k + 1)
             query.reload()
             setNotice('Ficha de cliente guardada correctamente.')
           }}
           onDeleted={() => {
             setEditingClient(null)
+            setProfileClient(null)
             query.reload()
             setNotice('Ficha de cliente eliminada correctamente.')
-          }}
-        />
-      )}
-      {profileClient && (
-        <ClientProfileDialog
-          clientId={profileClient.id}
-          sourceAppointmentId={profileClient.appointmentId}
-          actor={actor}
-          data={data}
-          onClose={() => setProfileClient(null)}
-          onEdit={(client) => {
-            setProfileClient(null)
-            setEditingClient(client)
-          }}
-          onBook={(client) => {
-            setProfileClient(null)
-            setBookingClient(client)
-            setBooking(true)
-          }}
-          onOpenAppointment={(item) => {
-            setProfileClient(null)
-            setSelected(item)
           }}
         />
       )}

@@ -9,7 +9,7 @@ import type {
   PointMovementDto,
   StudioConfigDto,
 } from '../../shared/api/types'
-import { Feedback, Field, Modal } from '../../shared/components/Forms'
+import { Drawer, Feedback, Field } from '../../shared/components/Forms'
 
 function PointAdjustmentModal({
   clients,
@@ -49,7 +49,7 @@ function PointAdjustmentModal({
   }
 
   return (
-    <Modal title="Ajuste manual de puntos" busy={busy} onClose={onClose}>
+    <Drawer eyebrow="Fidelización" title="Ajuste manual de puntos" busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <label className="block text-sm font-semibold">
           Cliente
@@ -94,7 +94,7 @@ function PointAdjustmentModal({
           {busy ? 'Guardando…' : 'Registrar ajuste'}
         </button>
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 
@@ -133,7 +133,8 @@ function ReasonEditor({
     }
   }
   return (
-    <Modal
+    <Drawer
+      eyebrow="Fidelización"
       title={initial ? 'Editar motivo de descuento' : 'Nuevo motivo de descuento'}
       busy={busy}
       onClose={onClose}
@@ -159,7 +160,7 @@ function ReasonEditor({
           {busy ? 'Guardando…' : 'Guardar motivo'}
         </button>
       </form>
-    </Modal>
+    </Drawer>
   )
 }
 
