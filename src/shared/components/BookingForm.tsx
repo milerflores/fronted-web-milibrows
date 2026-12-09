@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useApi } from '../api/useApi'
-import type { AvailabilityDto, EmployeeDto, ScheduleDto, ServiceDto } from '../api/types'
+import type {
+  AvailabilityDto,
+  EmployeeDto,
+  ScheduleDto,
+  ServiceCatalogDto,
+  ServiceDto,
+} from '../api/types'
 import { ApiError, resource } from '../api/http'
-import { mapService } from '../agenda/agendaService'
+import { groupServices, mapService, mapServiceCategory } from '../agenda/agendaService'
 import { appointmentIso, endTime, formatStudioDays, todayKey } from '../agenda/dates'
 import { availableStartTimes } from '../agenda/availability'
 import { Feedback, Field } from './Forms'
@@ -26,10 +32,11 @@ export function BookingForm({
   onRequireAuth?: () => void
   internal?: boolean
 }) {
-  const catalog = useApi<ServiceDto[]>(
-    internal ? '/administracion/servicios' : '/servicios',
-    internal,
-  )
+  // El catálogo público trae también las categorías; en modo interno solo se usan sus categorías.
+  const publicCatalog = useApi<ServiceCatalogDto>('/servicios', false, true)
+  const internalCatalog = useApi<ServiceDto[]>(internal ? '/administracion/servicios' : null, true)
+  const catalog = internal ? internalCatalog : publicCatalog
+  const serviceDtos = internal ? internalCatalog.data : publicCatalog.data?.datos
   const employees = useApi<EmployeeDto[]>(internal ? '/empleados' : null, true)
   const studioSchedule = useApi<ScheduleDto[]>('/horario-estudio')
   const studioDays = formatStudioDays(studioSchedule.data)
@@ -49,7 +56,11 @@ export function BookingForm({
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
 
-  const services = (catalog.data ?? []).filter((service) => service.activo).map(mapService)
+  const services = (serviceDtos ?? []).filter((service) => service.activo).map(mapService)
+  const serviceGroups = groupServices(
+    services,
+    (publicCatalog.data?.categorias ?? []).map(mapServiceCategory),
+  )
   const selected = services.filter((service) => serviceIds.includes(service.id))
   const validIds = selected.map((service) => service.id)
   const multiMode = perService && selected.length > 1
@@ -61,7 +72,8 @@ export function BookingForm({
   )
 
   const validIdsKey = validIds.join(',')
-  const perServiceKey = !internal && multiMode && date && validIdsKey ? `${date}|${validIdsKey}` : ''
+  const perServiceKey =
+    !internal && multiMode && date && validIdsKey ? `${date}|${validIdsKey}` : ''
   const loadingPerService = !!perServiceKey && perServiceAvailability.key !== perServiceKey
   useEffect(() => {
     if (!perServiceKey) return
@@ -76,7 +88,8 @@ export function BookingForm({
       }),
     )
       .then((entries) => {
-        if (active) setPerServiceAvailability({ key: perServiceKey, data: Object.fromEntries(entries) })
+        if (active)
+          setPerServiceAvailability({ key: perServiceKey, data: Object.fromEntries(entries) })
       })
       .catch(() => {
         if (active) setPerServiceAvailability({ key: perServiceKey, data: {} })
@@ -172,35 +185,44 @@ export function BookingForm({
         {!catalog.loading && !catalog.error && !services.length && (
           <p className="mt-4 text-stone">Aún no hay servicios disponibles para reservar.</p>
         )}
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {services.map((service) => (
-            <label
-              key={service.id}
-              className={`flex h-full cursor-pointer items-start gap-3 rounded-card border p-4 text-sm transition ${serviceIds.includes(service.id) ? 'border-gold bg-champagne/30' : 'border-line bg-white hover:border-gold/60'}`}
-            >
-              <input
-                type="checkbox"
-                className="mt-1 accent-[#C9A24B]"
-                checked={serviceIds.includes(service.id)}
-                disabled={saving}
-                onChange={() => {
-                  setServiceIds((current) =>
-                    current.includes(service.id)
-                      ? current.filter((id) => id !== service.id)
-                      : [...current, service.id],
-                  )
-                  setStartTime('')
-                }}
-              />
-              <span>
-                <strong className="block">{service.name}</strong>
-                <span className="mt-1 block text-stone">
-                  {service.duration} min · S/ {service.price.toFixed(2)}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
+        {serviceGroups.map((group) => (
+          <div key={group.key} className="mt-5">
+            {serviceGroups.length > 1 && (
+              <h3 className="mb-3 text-xs font-semibold tracking-[0.18em] text-stone uppercase">
+                {group.title}
+              </h3>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {group.services.map((service) => (
+                <label
+                  key={service.id}
+                  className={`flex h-full cursor-pointer items-start gap-3 rounded-card border p-4 text-sm transition ${serviceIds.includes(service.id) ? 'border-gold bg-champagne/30' : 'border-line bg-white hover:border-gold/60'}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-1 accent-[#C9A24B]"
+                    checked={serviceIds.includes(service.id)}
+                    disabled={saving}
+                    onChange={() => {
+                      setServiceIds((current) =>
+                        current.includes(service.id)
+                          ? current.filter((id) => id !== service.id)
+                          : [...current, service.id],
+                      )
+                      setStartTime('')
+                    }}
+                  />
+                  <span>
+                    <strong className="block">{service.name}</strong>
+                    <span className="mt-1 block text-stone">
+                      {service.duration} min · S/ {service.price.toFixed(2)}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
       <section className="space-y-5">
         <h2 className="font-display text-2xl">Encuentra tu horario</h2>
@@ -283,7 +305,9 @@ export function BookingForm({
             {selected.map((svc) => {
               const assign = serviceAssignments[svc.id] ?? { stylistId: '', startTime: '' }
               const availList = perServiceAvailability.data[svc.id] ?? []
-              const empAvail = availList.find((item) => String(item.id_empleado) === assign.stylistId)
+              const empAvail = availList.find(
+                (item) => String(item.id_empleado) === assign.stylistId,
+              )
               const slotTimes = availableStartTimes(empAvail)
               const intEmps = eligibleEmployeesFor([svc.id])
               return (

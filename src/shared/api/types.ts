@@ -30,8 +30,22 @@ export interface ProfileDto {
   segundo_factor_configurado: boolean
 }
 
+export interface ServiceCategoryDto {
+  id: number
+  nombre: string
+  orden: number
+  servicios_count?: number
+}
+
+/** Respuesta completa de `GET /servicios`. */
+export interface ServiceCatalogDto {
+  datos: ServiceDto[]
+  categorias?: ServiceCategoryDto[]
+}
+
 export interface ServiceDto {
   id: number
+  id_categoria?: number | null
   nombre: string
   descripcion: string | null
   imagen_url: string | null
@@ -173,7 +187,12 @@ export interface AvailabilityDto {
   id_empleado: number
   nombre_completo: string
   duracion_minutos: number
-  intervalos: { hora_inicio: string; hora_fin: string; fecha_inicio: string; fecha_fin: string }[]
+  intervalos: {
+    hora_inicio: string
+    hora_fin: string
+    fecha_inicio: string
+    fecha_fin: string
+  }[]
 }
 
 export interface LevelDto {
@@ -265,7 +284,12 @@ export interface PaymentMethodDto {
 export interface IncomeSummaryDto {
   total: string
   cantidad: number
-  por_metodo: { id_metodo_pago: number; nombre?: string; total: string; cantidad: number }[]
+  por_metodo: {
+    id_metodo_pago: number
+    nombre?: string
+    total: string
+    cantidad: number
+  }[]
   por_fecha: { fecha: string; total: string }[]
 }
 
@@ -278,8 +302,18 @@ export interface DashboardSummaryDto {
   saldo_pendiente?: string
   total_clientes?: number
   ingresos_por_fecha?: { fecha: string; total: string }[]
-  ingresos_por_metodo?: { id_metodo_pago: number; nombre: string; total: string; cantidad: number }[]
-  top_servicios?: { id_servicio: number; nombre: string; cantidad: number; total: string }[]
+  ingresos_por_metodo?: {
+    id_metodo_pago: number
+    nombre: string
+    total: string
+    cantidad: number
+  }[]
+  top_servicios?: {
+    id_servicio: number
+    nombre: string
+    cantidad: number
+    total: string
+  }[]
   por_estilista?: {
     id_empleado: number
     nombre: string

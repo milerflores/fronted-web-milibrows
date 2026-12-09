@@ -163,3 +163,11 @@ export function formatStudioScheduleSummary(
   const latest = ends[ends.length - 1]
   return `${capitalizedDays} · ${format12Hour(earliest)} – ${format12Hour(latest)}`
 }
+
+/** Duración legible: "45 min", "1 h" o "1 h 30 min". */
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return rest ? `${hours} h ${rest} min` : `${hours} h`
+}

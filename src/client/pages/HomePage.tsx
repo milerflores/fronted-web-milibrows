@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { PublicStudioInfoDto } from '../../shared/api/types'
-import type { PublicService, PublicStylist } from '../../shared/agenda/types'
+import type { PublicService, PublicStylist, ServiceCategory } from '../../shared/agenda/types'
+import { groupServices } from '../../shared/agenda/agendaService'
 
 import { ServiceCard, StudioTeam } from '../components/CatalogCards'
 import { CatalogState } from '../components/CatalogState'
@@ -8,8 +9,11 @@ import hero from '../../assets/images/home/hero.jpg'
 import instalacion from '../../assets/images/home/instalacion.jpg'
 import invitacion from '../../assets/images/home/invitacion.jpg'
 
+const SERVICE_PREVIEW_LIMIT = 6
+
 export function HomePage({
   services,
+  categories = [],
   stylists,
   studioInfo,
   loading,
@@ -21,6 +25,7 @@ export function HomePage({
   onBookService,
 }: {
   services: PublicService[] | null
+  categories?: ServiceCategory[]
   stylists: PublicStylist[] | null
   studioInfo?: PublicStudioInfoDto | null
   loading: boolean
@@ -33,10 +38,21 @@ export function HomePage({
 }) {
   const availableServices = services ?? []
   const availableStylists = stylists ?? []
+  const [activeCategory, setActiveCategory] = useState('')
+  const [showAllServices, setShowAllServices] = useState(false)
+  const serviceGroups = groupServices(availableServices, categories)
+  const showCategoryFilters = serviceGroups.length > 1
+  const activeGroup = serviceGroups.find((group) => group.key === activeCategory)
+  const visibleServices = (activeGroup ? [activeGroup] : serviceGroups).flatMap((group) =>
+    group.services.map((service) => ({ service, categoryName: group.title })),
+  )
+  const servicesCollapsed =
+    !activeGroup && !showAllServices && visibleServices.length > SERVICE_PREVIEW_LIMIT
+  const shownServices = servicesCollapsed
+    ? visibleServices.slice(0, SERVICE_PREVIEW_LIMIT)
+    : visibleServices
   const rateNumber = Number(studioInfo?.monto_por_punto ?? 1)
-  const formattedRate = Number.isInteger(rateNumber)
-    ? String(rateNumber)
-    : rateNumber.toFixed(2)
+  const formattedRate = Number.isInteger(rateNumber) ? String(rateNumber) : rateNumber.toFixed(2)
   const ratePhrase =
     rateNumber === 1
       ? '1 punto por cada S/ 1 pagado'
@@ -76,11 +92,7 @@ export function HomePage({
     const pctLabel = Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(2)}%`
     const nextTier = rawLevels[index + 1]
     const style =
-      index === 0
-        ? tierStyles[0]
-        : index === rawLevels.length - 1
-          ? tierStyles[2]
-          : tierStyles[1]
+      index === 0 ? tierStyles[0] : index === rawLevels.length - 1 ? tierStyles[2] : tierStyles[1]
     const tagline =
       index === 0
         ? 'Tu bienvenida desde el primer día.'
@@ -186,16 +198,61 @@ export function HomePage({
           {!loading &&
             !error &&
             (availableServices.length ? (
-              <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {availableServices.map((service, index) => (
-                  <ServiceCard
-                    key={service.id}
-                    service={service}
-                    index={index}
-                    onBook={onBookService}
-                  />
-                ))}
-              </div>
+              <>
+                {showCategoryFilters && (
+                  <div
+                    role="group"
+                    aria-label="Filtrar servicios por categoría"
+                    className="client-category-filters -mx-5 mb-10 flex gap-3 overflow-x-auto px-5 pt-1 pb-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                  >
+                    {[{ key: '', title: 'Todos' }, ...serviceGroups].map((group) => {
+                      const selected = (activeGroup?.key ?? '') === group.key
+                      return (
+                        <button
+                          key={group.key || 'todos'}
+                          type="button"
+                          aria-pressed={selected}
+                          className="client-category-chip"
+                          onClick={() => {
+                            setActiveCategory(group.key)
+                            setShowAllServices(false)
+                          }}
+                        >
+                          {group.title}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+                <p className="sr-only" aria-live="polite">
+                  {showCategoryFilters &&
+                    `${visibleServices.length} ${visibleServices.length === 1 ? 'servicio' : 'servicios'}${activeGroup ? ` en ${activeGroup.title}` : ''}`}
+                </p>
+                <div className="grid auto-rows-fr gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {shownServices.map(({ service, categoryName }) => (
+                    <ServiceCard
+                      key={service.id}
+                      service={service}
+                      category={showCategoryFilters && !activeGroup ? categoryName : undefined}
+                      onBook={onBookService}
+                    />
+                  ))}
+                </div>
+                {!activeGroup && visibleServices.length > SERVICE_PREVIEW_LIMIT && (
+                  <div className="mt-10 flex justify-center">
+                    <button
+                      type="button"
+                      className="client-secondary gap-2"
+                      aria-expanded={!servicesCollapsed}
+                      onClick={() => setShowAllServices((value) => !value)}
+                    >
+                      {servicesCollapsed
+                        ? `Ver todos los servicios (${visibleServices.length})`
+                        : 'Ver menos'}
+                    </button>
+                  </div>
+                )}
+              </>
             ) : (
               <p className="rounded-[18px] bg-white p-8 text-stone">
                 No hay servicios activos para mostrar.
@@ -337,8 +394,8 @@ export function HomePage({
               Nuestro equipo
             </h2>
             <p className="mt-4 max-w-[54ch] text-base leading-relaxed text-white/85 sm:text-lg">
-              Conoce a las estilistas que te acompañarán en cada atención y los servicios en los
-              que se especializan.
+              Conoce a las estilistas que te acompañarán en cada atención y los servicios en los que
+              se especializan.
             </p>
           </div>
           <CatalogState loading={teamLoading} error={teamError} onRetry={onRetryTeam} />

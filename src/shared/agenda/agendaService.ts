@@ -4,6 +4,7 @@ import type {
   ClientDto,
   ProfileDto,
   PublicStylistDto,
+  ServiceCategoryDto,
   ServiceDto,
 } from '../api/types'
 import { appointmentIso, studioDateTime } from './dates'
@@ -16,13 +17,38 @@ import type {
   Actor,
   PublicStylist,
   Service,
+  ServiceCategory,
+  ServiceGroup,
 } from './types'
 
 export { ApiError as AgendaOperationError } from '../api/http'
 
+export function mapServiceCategory(category: ServiceCategoryDto): ServiceCategory {
+  return { id: String(category.id), name: category.nombre }
+}
+
+export const OTHER_SERVICES = 'otros'
+
+/**
+ * Agrupa los servicios según el orden de las categorías recibidas. Los servicios sin
+ * categoría (o con una desconocida) van al final y se omiten los grupos vacíos.
+ */
+export function groupServices(services: Service[], categories: ServiceCategory[]): ServiceGroup[] {
+  const known = new Set(categories.map((category) => category.id))
+  const keyOf = (service: Service) =>
+    service.categoryId && known.has(service.categoryId) ? service.categoryId : OTHER_SERVICES
+  return [
+    ...categories.map((category) => ({ key: category.id, title: category.name })),
+    { key: OTHER_SERVICES, title: categories.length ? 'Otros servicios' : 'Servicios' },
+  ]
+    .map((group) => ({ ...group, services: services.filter((s) => keyOf(s) === group.key) }))
+    .filter((group) => group.services.length)
+}
+
 export function mapService(service: ServiceDto): Service {
   return {
     id: String(service.id),
+    categoryId: service.id_categoria ? String(service.id_categoria) : undefined,
     description: service.descripcion ?? undefined,
     imageUrl: service.imagen_url ? apiAssetUrl(service.imagen_url) : undefined,
     name: service.nombre,
@@ -179,7 +205,9 @@ export async function getClientList(): Promise<Client[]> {
 function clientPayload(input: ClientInput) {
   return {
     ...(input.documentTypeId !== undefined ? { id_tipo_documento: input.documentTypeId } : {}),
-    ...(input.documentNumber !== undefined ? { numero_documento: input.documentNumber.trim() } : {}),
+    ...(input.documentNumber !== undefined
+      ? { numero_documento: input.documentNumber.trim() }
+      : {}),
     nombre: input.firstName.trim(),
     apellido_paterno: input.paternalLastName.trim(),
     apellido_materno: input.maternalLastName?.trim() || null,

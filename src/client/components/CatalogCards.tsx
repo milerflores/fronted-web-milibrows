@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { PublicService, PublicStylist } from '../../shared/agenda/types'
+import { formatDuration } from '../../shared/agenda/dates'
 import eva from '../../assets/images/estilistas/eva.png'
 import scarlet from '../../assets/images/estilistas/scarlet.png'
 import kimberly from '../../assets/images/estilistas/kimberly.png'
+import logo from '../../assets/images/logo/logo.png'
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
 const stylistImages: Record<string, string | undefined> = {
@@ -21,73 +23,105 @@ function stylistPhotoFor(name: string): string | undefined {
   return first ? stylistImages[first] : undefined
 }
 
-export function ServiceCard({
+/** Variante de color fija para cada servicio, para que no cambie al filtrar. */
+function artVariantFor(id: string) {
+  let hash = 0
+  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) % 997
+  return hash % 5
+}
+
+export function ServiceImage({
   service,
-  index = 0,
-  onBook,
+  large = false,
+  className = '',
 }: {
   service: PublicService
-  index?: number
-  onBook: (id: string) => void
+  large?: boolean
+  className?: string
 }) {
   const [imageError, setImageError] = useState(false)
   const image = !imageError ? service.imageUrl : undefined
-  const artVariant = index % 5
-  const numberLabel = String(index + 1).padStart(2, '0')
+  const artVariant = artVariantFor(service.id)
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-[18px] bg-ivory text-graphite shadow-card transition duration-200 hover:-translate-y-1">
-      <button
-        type="button"
-        className="flex h-full w-full flex-col text-left focus-visible:outline-2 focus-visible:outline-gold"
-        onClick={() => onBook(service.id)}
-        aria-label={`Reservar ${service.name}`}
-      >
-        <div className="aspect-[16/10] w-full shrink-0 overflow-hidden bg-sand">
-          {image ? (
-            <img
-              src={image}
-              alt=""
-              loading="lazy"
-              onError={() => setImageError(true)}
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <div
-              className={`service-art h-full ${artVariant > 0 ? `service-art--${artVariant}` : ''}`}
+    <div className={`w-full shrink-0 overflow-hidden bg-sand ${className}`}>
+      {image ? (
+        <img
+          src={image}
+          alt=""
+          loading="lazy"
+          onError={() => setImageError(true)}
+          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+        />
+      ) : (
+        <div
+          className={`service-art h-full ${artVariant > 0 ? `service-art--${artVariant}` : ''} ${large ? 'service-art--large' : ''}`}
+          aria-hidden="true"
+        >
+          <span className="service-art__ring" />
+          <span className="service-art__brand">
+            <img src={logo} alt="" className="service-art__logo" />
+            {large && <span className="service-art__studio">Studio</span>}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function ServiceCard({
+  service,
+  category,
+  onBook,
+}: {
+  service: PublicService
+  category?: string
+  onBook: (id: string) => void
+}) {
+  return (
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[18px] bg-ivory text-graphite shadow-card transition duration-200 hover:-translate-y-1">
+      <ServiceImage service={service} className="aspect-[16/10]" />
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        {category && <p className="client-eyebrow mb-2">{category}</p>}
+        <h3 className="font-display text-xl font-medium leading-snug sm:text-2xl">
+          <a
+            href={`#servicio/${service.id}`}
+            className="text-inherit no-underline after:absolute after:inset-0 after:rounded-[18px] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-gold"
+          >
+            {service.name}
+          </a>
+        </h3>
+        {service.description && (
+          <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-stone">
+            {service.description}
+          </p>
+        )}
+        <div className="mt-auto pt-5">
+          <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4 text-sm">
+            <span className="text-stone">{formatDuration(service.duration)}</span>
+            <strong className="text-base font-semibold text-graphite">
+              {money.format(service.price)}
+            </strong>
+          </div>
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <span
+              className="inline-flex items-center gap-2 text-sm font-semibold text-caramel-dark transition group-hover:text-graphite"
               aria-hidden="true"
             >
-              <span className="service-art__shape" />
-              <span className="service-art__ring" />
-              <span className="service-art__number">{numberLabel}</span>
-            </div>
-          )}
-        </div>
-        <div className="flex flex-1 flex-col p-5 sm:p-6">
-          <h3 className="font-display text-xl font-medium leading-snug sm:text-2xl">
-            {service.name}
-          </h3>
-          {service.description && (
-            <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-stone">
-              {service.description}
-            </p>
-          )}
-          <div className="mt-auto pt-5">
-            <div className="flex items-baseline justify-between gap-4 border-t border-line pt-4 text-sm">
-              <span className="text-stone">{service.duration} min</span>
-              <strong className="text-base font-semibold text-graphite">
-                {money.format(service.price)}
-              </strong>
-            </div>
-            <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-caramel-dark transition group-hover:text-graphite">
-              Reservar este servicio
-              <span aria-hidden="true" className="transition group-hover:translate-x-0.5">
-                →
-              </span>
+              Ver detalle
+              <span className="transition group-hover:translate-x-0.5">→</span>
             </span>
+            <button
+              type="button"
+              className="relative z-10 inline-flex min-h-[38px] items-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-semibold text-graphite transition hover:border-gold hover:bg-champagne focus-visible:outline-2 focus-visible:outline-gold"
+              onClick={() => onBook(service.id)}
+              aria-label={`Reservar ${service.name}`}
+            >
+              Reservar
+            </button>
           </div>
         </div>
-      </button>
+      </div>
     </article>
   )
 }

@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useApi } from "../shared/api/useApi";
-import type { PublicStudioInfoDto, PublicStylistDto, ServiceDto } from "../shared/api/types";
+import type {
+  PublicStudioInfoDto,
+  PublicStylistDto,
+  ServiceCatalogDto,
+} from "../shared/api/types";
 import { formatStudioScheduleSummary } from "../shared/agenda/dates";
-import { mapPublicStylist, mapService } from "../shared/agenda/agendaService";
+import {
+  mapPublicStylist,
+  mapService,
+  mapServiceCategory,
+} from "../shared/agenda/agendaService";
 import { signOut } from "../shared/agenda/authService";
 import type { Session } from "../shared/agenda/authService";
 import { useAuth } from "../shared/agenda/useAuth";
@@ -11,10 +19,17 @@ import { Feedback } from "../shared/components/Forms";
 import { PasswordRecovery } from "../shared/components/PasswordRecovery";
 import { HomePage } from "./pages/HomePage";
 import { BookingPage } from "./pages/BookingPage";
+import { ServiceDetailPage } from "./pages/ServiceDetailPage";
 import { ClientAccessPage } from "./pages/ClientAccessPage";
 import { MyAppointmentsPage } from "./pages/MyAppointmentsPage";
 import { MyHomePage, MyProfilePage } from "./pages/MyProfilePage";
 import logo from "../assets/images/logo/logo.png";
+
+const HOME_PAGES = ["inicio", "servicios", "club", "estilistas"];
+
+function pageOf(route: string) {
+  return route.split("/")[0].split("?")[0];
+}
 
 function readRoute() {
   if (window.location.pathname.includes("restablecer-contrasena"))
@@ -131,7 +146,7 @@ function ClientUserMenu({
 
 function App() {
   const { session, loading, error: authError } = useAuth();
-  const catalog = useApi<ServiceDto[]>("/servicios");
+  const catalog = useApi<ServiceCatalogDto>("/servicios", false, true);
   const team = useApi<PublicStylistDto[]>("/estilistas");
   const studioInfo = useApi<PublicStudioInfoDto>("/estudio");
   const scheduleSummary =
@@ -147,24 +162,48 @@ function App() {
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const page = route.split("/")[0].split("?")[0];
-  const home = ["inicio", "servicios", "club", "estilistas"].includes(page);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const services = catalog.data?.datos.map(mapService) ?? null;
+  const categories = catalog.data?.categorias?.map(mapServiceCategory) ?? [];
+  function bookService(id: string) {
+    setBookingService(id);
+    setBookingKey((key) => key + 1);
+    window.location.hash = `reservar/${id}`;
+  }
+  const page = pageOf(route);
+  const home = HOME_PAGES.includes(page);
+  // El detalle de servicio comparte el encabezado oscuro de la portada.
+  const overlayHeader = home || page === "servicio";
   const client = session?.role === "cliente";
   const standaloneAuth = !session && ["login", "registro", "recuperar"].includes(page);
   const portalLayout = client && !standaloneAuth;
 
   useEffect(() => {
+    let current = readRoute();
     const update = () => {
       const next = readRoute();
+      // Dentro de la portada se desliza; al cambiar de página se salta y el contenido aparece.
+      const withinHome =
+        HOME_PAGES.includes(pageOf(current)) && HOME_PAGES.includes(pageOf(next));
+      current = next;
       setRoute(next);
       setMenuOpen(false);
       if (next.startsWith("reservar/")) setBookingService(next.split("/")[1]);
-      if (["servicios", "club", "estilistas"].includes(next))
-        requestAnimationFrame(() =>
-          document.getElementById(next)?.scrollIntoView({ behavior: "smooth" }),
-        );
-      else if (scrollRef.current) scrollRef.current.scrollTo({ top: 0 });
-      else window.scrollTo({ top: 0 });
+      const behavior: ScrollBehavior = withinHome ? "smooth" : "instant";
+      requestAnimationFrame(() => {
+        if (["servicios", "club", "estilistas"].includes(pageOf(next)))
+          document.getElementById(pageOf(next))?.scrollIntoView({ behavior });
+        else (scrollRef.current ?? window).scrollTo({ top: 0, behavior });
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!withinHome && !reduceMotion)
+          contentRef.current?.animate(
+            [
+              { opacity: 0, transform: "translateY(8px)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 260, easing: "ease-out" },
+          );
+      });
     };
     window.addEventListener("hashchange", update);
     return () => window.removeEventListener("hashchange", update);
@@ -210,10 +249,13 @@ function App() {
 
   const bodyContent = (
     <>
-      <div className={`flex flex-1 flex-col ${standaloneAuth ? "justify-center" : ""}`}>
+      <div
+        ref={contentRef}
+        className={`flex flex-1 flex-col ${standaloneAuth ? "justify-center" : ""}`}
+      >
         <div
           className={
-            !portalLayout && home
+            !portalLayout && overlayHeader
               ? "absolute top-28 z-10 w-full px-5"
               : "client-container"
           }
@@ -223,7 +265,8 @@ function App() {
         {home && (
           <HomePage
             key={portalLayout ? "portal" : "public"}
-            services={catalog.data?.map(mapService) ?? null}
+            services={services}
+            categories={categories}
             stylists={team.data?.map(mapPublicStylist) ?? null}
             studioInfo={studioInfo.data}
             loading={catalog.loading}
@@ -232,11 +275,23 @@ function App() {
             teamError={team.error}
             onRetry={catalog.reload}
             onRetryTeam={team.reload}
-            onBookService={(id) => {
-              setBookingService(id);
-              setBookingKey((key) => key + 1);
-              window.location.hash = `reservar/${id}`;
-            }}
+            onBookService={bookService}
+          />
+        )}
+        {page === "servicio" && (
+          <ServiceDetailPage
+            key={route.split("/")[1] ?? ""}
+            serviceId={route.split("/")[1] ?? ""}
+            services={services}
+            categories={categories}
+            loading={catalog.loading}
+            error={catalog.error}
+            onRetry={catalog.reload}
+            onBookService={bookService}
+            overlayHeader={!portalLayout}
+            pointRate={
+              studioInfo.data ? Number(studioInfo.data.monto_por_punto) : null
+            }
           />
         )}
         <div hidden={page !== "reservar"}>
@@ -336,6 +391,7 @@ function App() {
           "club",
           "estilistas",
           "reservar",
+          "servicio",
           "login",
           "registro",
           "recuperar",
@@ -499,11 +555,11 @@ function App() {
 
   return (
     <div
-      className={`client-shell flex min-h-screen flex-col bg-ivory font-sans text-graphite ${home ? "client-shell--home" : ""}`}
+      className={`client-shell flex min-h-screen flex-col bg-ivory font-sans text-graphite ${overlayHeader ? "client-shell--home" : ""}`}
     >
       {!standaloneAuth && (
         <header
-          className={`client-header ${home ? "client-header--home absolute inset-x-0 top-0 z-20" : "relative z-20 border-b border-line bg-ivory"}`}
+          className={`client-header ${overlayHeader ? "client-header--home absolute inset-x-0 top-0 z-20" : "relative z-20 border-b border-line bg-ivory"}`}
         >
           <div className="client-container flex min-h-[88px] items-center justify-between gap-5 py-4">
             <a
@@ -535,7 +591,7 @@ function App() {
                 href="#club"
                 aria-current={page === "club" ? "page" : undefined}
                 className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-bold tracking-wide no-underline transition focus-visible:outline-2 focus-visible:outline-gold ${
-                  home
+                  overlayHeader
                     ? "border-champagne/80 bg-champagne/20 text-champagne shadow-[0_6px_20px_rgb(243_229_181/18%)] hover:bg-champagne hover:text-black"
                     : "border-gold/60 bg-champagne/45 text-graphite hover:bg-champagne hover:text-black"
                 }`}

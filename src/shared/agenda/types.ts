@@ -52,8 +52,20 @@ export interface PublicStylist {
   serviceIds: string[]
 }
 
+export interface ServiceCategory {
+  id: string
+  name: string
+}
+
+export interface ServiceGroup {
+  key: string
+  title: string
+  services: Service[]
+}
+
 export interface Service {
   id: string
+  categoryId?: string
   description?: string
   imageUrl?: string
   name: string

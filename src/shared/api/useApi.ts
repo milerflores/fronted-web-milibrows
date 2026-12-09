@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react'
-import { allPages, resource } from './http'
+import { allPages, request, resource } from './http'
 
-export function useApi<T>(path: string | null, paginated = false) {
+/** `envelope` devuelve la respuesta completa (datos y campos extra como `categorias`). */
+export function useApi<T>(path: string | null, paginated = false, envelope = false) {
   const [version, setVersion] = useState(0)
-  const key = `${path}|${paginated}|${version}`
+  const key = `${path}|${paginated}|${envelope}|${version}`
   const [result, setResult] = useState<{ key: string; data: T | null; error: string } | null>(null)
   useEffect(() => {
     if (!path) return
     let active = true
-    const pending = paginated ? (allPages<unknown>(path) as Promise<T>) : resource<T>(path)
+    const pending = paginated
+      ? (allPages<unknown>(path) as Promise<T>)
+      : envelope
+        ? request<T>(path)
+        : resource<T>(path)
     pending
       .then((data) => {
         if (active) setResult({ key, data, error: '' })
@@ -24,7 +29,7 @@ export function useApi<T>(path: string | null, paginated = false) {
     return () => {
       active = false
     }
-  }, [path, paginated, key])
+  }, [path, paginated, envelope, key])
   return {
     data: result?.key === key ? result.data : null,
     error: result?.key === key ? result.error : '',
