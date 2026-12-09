@@ -10,6 +10,7 @@ import type {
   PaymentMethodDto,
 } from '../../shared/api/types'
 import { addDays, dateFromKey, dateKey, todayKey } from '../../shared/agenda/dates'
+import { exportToExcel } from '../../shared/exportExcel'
 import { Drawer, EmptyState, Feedback, Field } from '../../shared/components/Forms'
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
@@ -481,6 +482,54 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
     if (isAdmin) income.reload()
   }
 
+  function exportPaymentsExcel() {
+    const rows = (payments.data ?? []).map((item) => [
+      item.id,
+      item.id_cita,
+      item.fecha_cobro.slice(0, 16).replace('T', ' '),
+      item.metodo?.nombre ?? `Método ${item.id_metodo_pago}`,
+      Number(item.importe),
+      item.referencia_pago ?? '',
+      item.anulado ? 'Anulado' : 'Vigente',
+      item.anulacion?.motivo ?? '',
+    ])
+    const sheets = [
+      {
+        name: 'Cobros',
+        columns: [
+          'ID Cobro',
+          'ID Cita',
+          'Fecha y hora',
+          'Método de pago',
+          'Importe (S/)',
+          'Referencia',
+          'Estado',
+          'Motivo anulación',
+        ],
+        rows,
+      },
+    ]
+    if (income.data) {
+      sheets.push({
+        name: 'Resumen por método',
+        columns: ['Método de pago', 'Cantidad', 'Total (S/)'],
+        rows: income.data.por_metodo.map((m) => [
+          m.nombre ??
+            methods.data?.find((item) => item.id === m.id_metodo_pago)?.nombre ??
+            `Método ${m.id_metodo_pago}`,
+          m.cantidad,
+          Number(m.total),
+        ]),
+      })
+      sheets.push({
+        name: 'Ingresos por fecha',
+        columns: ['Fecha', 'Total (S/)'],
+        rows: income.data.por_fecha.map((d) => [d.fecha, Number(d.total)]),
+      })
+    }
+    exportToExcel(`milibrows-cobros-${from}_${until}`, sheets)
+  }
+
   return (
     <main className="mx-auto max-w-6xl space-y-7 px-5 py-8 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -490,13 +539,23 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
             Registro de pagos totales o parciales por cita, anulaciones y resumen de ingresos.
           </p>
         </div>
-        <button
-          className="api-primary"
-          disabled={!methods.data?.length}
-          onClick={() => setCreating(true)}
-        >
-          Registrar cobro
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="api-secondary"
+            disabled={!payments.data?.length}
+            onClick={exportPaymentsExcel}
+          >
+            Exportar Excel
+          </button>
+          <button
+            className="api-primary"
+            disabled={!methods.data?.length}
+            onClick={() => setCreating(true)}
+          >
+            Registrar cobro
+          </button>
+        </div>
       </div>
       <section className="api-panel space-y-5">
         <div className="flex flex-wrap items-center gap-2">

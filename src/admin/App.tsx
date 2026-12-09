@@ -34,7 +34,9 @@ import { PaymentsPage } from './components/PaymentsPage'
 import { InventoryPage } from './components/InventoryPage'
 import { StatusBadge } from './components/StatusBadge'
 import { AgendaCalendar } from './components/AgendaCalendar'
+import { DashboardPage } from './components/DashboardPage'
 import { StylistNextServiceCard } from './components/StylistNextServiceCard'
+import { exportToExcel } from '../shared/exportExcel'
 import logo from '../assets/images/logo/logo.png'
 
 function readRoute() {
@@ -342,6 +344,7 @@ function Workspace({
   const items = data.appointments.filter((item) => !stylist || item.stylistIds.includes(stylist))
   const days = [...new Set(items.map((item) => item.date))].sort()
   const tabs = [
+    { id: 'dashboard', label: 'Dashboard', allowed: session.role === 'administrador' },
     { id: 'agenda', label: 'Agenda', allowed: true },
     { id: 'clientes', label: 'Clientes', allowed: session.role !== 'estilista' },
     { id: 'cobros', label: 'Cobros', allowed: session.role !== 'estilista' },
@@ -425,6 +428,7 @@ function Workspace({
         />
       ) : (
       <>
+      {view === 'dashboard' && <DashboardPage />}
       {view === 'agenda' && booking && (
         <NewAppointmentDialog
           allowInternal={session.role === 'administrador'}
@@ -480,6 +484,50 @@ function Workspace({
               >
                 Actualizar
               </button>
+              {session.role !== 'estilista' && (
+                <button
+                  type="button"
+                  className="api-secondary"
+                  disabled={!items.length}
+                  onClick={() => {
+                    exportToExcel(`milibrows-agenda-${queryFrom}_${queryUntil}`, [
+                      {
+                        name: 'Agenda',
+                        columns: [
+                          'ID Cita',
+                          'Fecha',
+                          'Hora inicio',
+                          'Cliente',
+                          'Documento',
+                          'Teléfono',
+                          'Estilista(s)',
+                          'Servicios',
+                          'Estado',
+                          'Total realizado (S/)',
+                          'Pagado (S/)',
+                          'Saldo pendiente (S/)',
+                        ],
+                        rows: items.map((item) => [
+                          item.id,
+                          item.date,
+                          item.startTime,
+                          item.client?.name ?? `Cliente ${item.clientId}`,
+                          item.client?.documentNumber ?? '',
+                          item.client?.phone ?? '',
+                          item.stylistName,
+                          item.services.map((s) => s.serviceName).join(' · '),
+                          item.status,
+                          Number(item.totalRealized.toFixed(2)),
+                          Number(item.totalPaid.toFixed(2)),
+                          Number(item.pendingBalance.toFixed(2)),
+                        ]),
+                      },
+                    ])
+                  }}
+                >
+                  Exportar Excel
+                </button>
+              )}
               {session.role !== 'estilista' && (
                 <button
                   className="api-primary"

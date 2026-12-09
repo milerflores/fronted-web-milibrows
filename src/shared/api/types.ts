@@ -236,6 +236,12 @@ export interface StudioConfigDto {
   monto_por_punto: string
 }
 
+export interface PublicStudioInfoDto {
+  monto_por_punto: string
+  horarios: ScheduleDto[]
+  niveles: LevelDto[]
+}
+
 export interface ClientPaymentDto {
   id: number
   id_cita: number
@@ -259,8 +265,28 @@ export interface PaymentMethodDto {
 export interface IncomeSummaryDto {
   total: string
   cantidad: number
-  por_metodo: { id_metodo_pago: number; total: string; cantidad: number }[]
+  por_metodo: { id_metodo_pago: number; nombre?: string; total: string; cantidad: number }[]
   por_fecha: { fecha: string; total: string }[]
+}
+
+export interface DashboardSummaryDto {
+  citas: number
+  estados: { estado: string; cantidad: number }[]
+  servicios_realizados: number
+  visitas: number
+  ingresos: string
+  saldo_pendiente?: string
+  total_clientes?: number
+  ingresos_por_fecha?: { fecha: string; total: string }[]
+  ingresos_por_metodo?: { id_metodo_pago: number; nombre: string; total: string; cantidad: number }[]
+  top_servicios?: { id_servicio: number; nombre: string; cantidad: number; total: string }[]
+  por_estilista?: {
+    id_empleado: number
+    nombre: string
+    servicios_realizados: number
+    total: string
+  }[]
+  alertas_reposicion: SupplyDto[]
 }
 
 export interface InventoryCategoryDto {

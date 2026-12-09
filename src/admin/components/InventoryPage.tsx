@@ -9,6 +9,8 @@ import type {
   SupplyAssignmentDto,
   SupplyDto,
 } from '../../shared/api/types'
+import { todayKey } from '../../shared/agenda/dates'
+import { exportToExcel } from '../../shared/exportExcel'
 import { Drawer, Feedback, Field } from '../../shared/components/Forms'
 
 function SupplyEditorModal({
@@ -512,6 +514,67 @@ export function InventoryPage({ isAdmin }: { isAdmin: boolean }) {
     }
   }
 
+  function exportInventoryExcel() {
+    const today = todayKey()
+    if (subtab === 'insumos') {
+      exportToExcel(`milibrows-inventario-insumos-${today}`, [
+        {
+          name: 'Insumos',
+          columns: [
+            'ID',
+            'Insumo',
+            'Categoría',
+            'Stock actual',
+            'Stock mínimo',
+            'Requiere reposición',
+            'Estado',
+          ],
+          rows: (supplies.data ?? []).map((item) => [
+            item.id,
+            item.nombre,
+            item.categoria?.nombre ?? '',
+            item.existencias_actuales,
+            item.existencias_minimas,
+            item.existencias_actuales <= item.existencias_minimas ? 'Sí' : 'No',
+            item.activo ? 'Activo' : 'Inactivo',
+          ]),
+        },
+      ])
+    } else if (subtab === 'movimientos') {
+      exportToExcel(`milibrows-inventario-movimientos-${today}`, [
+        {
+          name: 'Movimientos',
+          columns: ['ID', 'Fecha', 'Insumo', 'Tipo', 'Variación', 'Stock resultante', 'Motivo'],
+          rows: (movements.data ?? []).map((item) => [
+            item.id,
+            item.fecha_creacion.slice(0, 16).replace('T', ' '),
+            item.insumo?.nombre ?? `Insumo ${item.id_insumo}`,
+            item.tipo_movimiento,
+            item.variacion_cantidad,
+            item.existencias_despues,
+            item.motivo,
+          ]),
+        },
+      ])
+    } else {
+      exportToExcel(`milibrows-inventario-asignaciones-${today}`, [
+        {
+          name: 'Asignaciones',
+          columns: ['ID', 'Fecha entrega', 'Insumo', 'Estilista', 'Entregado', 'Devuelto', 'Estado'],
+          rows: (assignments.data ?? []).map((item) => [
+            item.id_movimiento,
+            item.fecha_entrega.slice(0, 16).replace('T', ' '),
+            item.insumo?.nombre ?? `Insumo ${item.id_insumo}`,
+            item.empleado?.nombre_completo ?? '',
+            item.cantidad_entregada,
+            item.cantidad_devuelta ?? 0,
+            item.estado,
+          ]),
+        },
+      ])
+    }
+  }
+
   return (
     <main className="mx-auto max-w-6xl space-y-7 px-5 py-8 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -527,6 +590,18 @@ export function InventoryPage({ isAdmin }: { isAdmin: boolean }) {
         </div>
         {isAdmin && (
           <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="api-secondary"
+              disabled={
+                (subtab === 'insumos' && !supplies.data?.length) ||
+                (subtab === 'movimientos' && !movements.data?.length) ||
+                (subtab === 'asignaciones' && !assignments.data?.length)
+              }
+              onClick={exportInventoryExcel}
+            >
+              Exportar Excel
+            </button>
             <button
               className="api-secondary"
               disabled={!supplies.data?.length}

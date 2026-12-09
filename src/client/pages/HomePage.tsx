@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { PublicStudioInfoDto } from '../../shared/api/types'
 import type { PublicService, PublicStylist } from '../../shared/agenda/types'
 
 import { ServiceCard, StudioTeam } from '../components/CatalogCards'
@@ -10,6 +11,7 @@ import invitacion from '../../assets/images/home/invitacion.jpg'
 export function HomePage({
   services,
   stylists,
+  studioInfo,
   loading,
   error,
   teamLoading,
@@ -20,6 +22,7 @@ export function HomePage({
 }: {
   services: PublicService[] | null
   stylists: PublicStylist[] | null
+  studioInfo?: PublicStudioInfoDto | null
   loading: boolean
   error: string
   teamLoading: boolean
@@ -30,6 +33,87 @@ export function HomePage({
 }) {
   const availableServices = services ?? []
   const availableStylists = stylists ?? []
+  const rateNumber = Number(studioInfo?.monto_por_punto ?? 1)
+  const formattedRate = Number.isInteger(rateNumber)
+    ? String(rateNumber)
+    : rateNumber.toFixed(2)
+  const ratePhrase =
+    rateNumber === 1
+      ? '1 punto por cada S/ 1 pagado'
+      : `1 punto por cada S/ ${formattedRate} pagados`
+  const tierStyles = [
+    {
+      card: 'border-sage/45 bg-gradient-to-br from-[#DCE3CE] via-[#EAEFE0] to-[#F5E9C8] text-black',
+      badge: 'bg-sage-dark text-ivory',
+      muted: 'text-graphite/80',
+      divider: 'border-sage/25',
+      check: 'bg-sage-dark text-ivory',
+    },
+    {
+      card: 'border-[#8C6839]/80 bg-gradient-to-br from-[#B8925A] via-[#9A7442] to-[#7C5A30] text-ivory',
+      badge: 'bg-champagne text-black',
+      muted: 'text-ivory/85',
+      divider: 'border-white/20',
+      check: 'bg-champagne text-black',
+    },
+    {
+      card: 'border-gold/75 bg-gradient-to-br from-[#2E2922] via-[#221E1A] to-[#171512] text-ivory',
+      badge: 'bg-champagne text-black',
+      muted: 'text-ivory/75',
+      divider: 'border-white/15',
+      check: 'bg-champagne text-black',
+    },
+  ]
+  const rawLevels = studioInfo?.niveles?.length
+    ? studioInfo.niveles
+    : [
+        { id: 1, nombre: 'Glow', puntos_minimos: 0, porcentaje_descuento: '5', activo: true },
+        { id: 2, nombre: 'Golden', puntos_minimos: 400, porcentaje_descuento: '10', activo: true },
+        { id: 3, nombre: 'VIP', puntos_minimos: 800, porcentaje_descuento: '15', activo: true },
+      ]
+  const clubTiers = rawLevels.map((lvl, index) => {
+    const pct = Number(lvl.porcentaje_descuento)
+    const pctLabel = Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(2)}%`
+    const nextTier = rawLevels[index + 1]
+    const style =
+      index === 0
+        ? tierStyles[0]
+        : index === rawLevels.length - 1
+          ? tierStyles[2]
+          : tierStyles[1]
+    const tagline =
+      index === 0
+        ? 'Tu bienvenida desde el primer día.'
+        : index === rawLevels.length - 1
+          ? 'Nuestra membresía más exclusiva del estudio.'
+          : 'Beneficios preferenciales por tu constancia.'
+    const perks =
+      index === 0
+        ? [
+            `${pctLabel} de descuento automático en tus citas`,
+            `Acumulación de ${ratePhrase}`,
+            'Gestión rápida de reservas e historial en línea',
+          ]
+        : nextTier
+          ? [
+              `${pctLabel} de descuento automático en cada servicio`,
+              `Ascenso inmediato al alcanzar ${lvl.puntos_minimos} puntos`,
+              `Seguimiento en tiempo real de tu progreso hacia ${nextTier.nombre}`,
+            ]
+          : [
+              `${pctLabel} de descuento permanente en todos tus servicios`,
+              'El máximo nivel de reconocimiento en MiliBrows Studio',
+              'Beneficio aplicado automáticamente al reservar y cobrar',
+            ]
+    return {
+      name: lvl.nombre,
+      points: `Desde ${lvl.puntos_minimos} pts`,
+      discount: pctLabel,
+      tagline,
+      ...style,
+      perks,
+    }
+  })
   const [showTop, setShowTop] = useState(false)
 
   useEffect(() => {
@@ -152,8 +236,8 @@ export function HomePage({
               </h2>
               <p className="mt-5 max-w-[58ch] text-base leading-relaxed text-ivory/75 sm:text-lg">
                 Al crear tu cuenta formas parte del club automáticamente. Acumula{' '}
-                <strong className="text-ivory">1 punto por cada sol pagado</strong> y sube de nivel
-                para disfrutar descuentos permanentes en cada atención.
+                <strong className="text-ivory">{ratePhrase}</strong> y sube de nivel para disfrutar
+                descuentos permanentes en cada atención.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -170,56 +254,7 @@ export function HomePage({
           </div>
 
           <div className="grid auto-rows-fr gap-6 lg:grid-cols-3">
-            {[
-              {
-                name: 'Glow',
-                points: 'Desde 0 pts',
-                discount: '5%',
-                tagline: 'Tu bienvenida desde el primer día.',
-                card: 'border-sage/45 bg-gradient-to-br from-[#DCE3CE] via-[#EAEFE0] to-[#F5E9C8] text-black',
-                badge: 'bg-sage-dark text-ivory',
-                muted: 'text-graphite/80',
-                divider: 'border-sage/25',
-                check: 'bg-sage-dark text-ivory',
-                perks: [
-                  '5% de descuento automático en tus citas',
-                  'Acumulación de 1 punto por cada S/ 1 pagado',
-                  'Gestión rápida de reservas e historial en línea',
-                ],
-              },
-              {
-                name: 'Golden',
-                points: 'Desde 400 pts',
-                discount: '10%',
-                tagline: 'Beneficios preferenciales por tu constancia.',
-                card: 'border-[#8C6839]/80 bg-gradient-to-br from-[#B8925A] via-[#9A7442] to-[#7C5A30] text-ivory',
-                badge: 'bg-champagne text-black',
-                muted: 'text-ivory/85',
-                divider: 'border-white/20',
-                check: 'bg-champagne text-black',
-                perks: [
-                  '10% de descuento automático en cada servicio',
-                  'Ascenso inmediato al alcanzar 400 puntos',
-                  'Seguimiento en tiempo real de tu progreso hacia VIP',
-                ],
-              },
-              {
-                name: 'VIP',
-                points: 'Desde 800 pts',
-                discount: '15%',
-                tagline: 'Nuestra membresía más exclusiva del estudio.',
-                card: 'border-gold/75 bg-gradient-to-br from-[#2E2922] via-[#221E1A] to-[#171512] text-ivory',
-                badge: 'bg-champagne text-black',
-                muted: 'text-ivory/75',
-                divider: 'border-white/15',
-                check: 'bg-champagne text-black',
-                perks: [
-                  '15% de descuento permanente en todos tus servicios',
-                  'El máximo nivel de reconocimiento en MiliBrows Studio',
-                  'Beneficio aplicado automáticamente al reservar y cobrar',
-                ],
-              },
-            ].map((tier) => (
+            {clubTiers.map((tier) => (
               <article
                 key={tier.name}
                 className={`flex h-full flex-col rounded-[24px] border p-7 shadow-card transition hover:-translate-y-1 ${tier.card}`}

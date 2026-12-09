@@ -139,3 +139,27 @@ export function formatStudioDays(days: { dia_semana: number }[] | null | undefin
   if (names.length === 1) return names[0]
   return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
 }
+
+function format12Hour(hhmm: string): string {
+  const [hStr, mStr] = hhmm.slice(0, 5).split(':')
+  const h = Number(hStr)
+  const m = Number(mStr)
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return hhmm
+  const period = h >= 12 ? 'p. m.' : 'a. m.'
+  const hour12 = h % 12 || 12
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`
+}
+
+export function formatStudioScheduleSummary(
+  rows: { dia_semana: number; hora_inicio: string; hora_fin: string }[] | null | undefined,
+): string {
+  if (!rows?.length) return ''
+  const daysText = formatStudioDays(rows)
+  if (!daysText) return ''
+  const capitalizedDays = daysText.charAt(0).toUpperCase() + daysText.slice(1)
+  const starts = rows.map((r) => r.hora_inicio.slice(0, 5)).sort()
+  const ends = rows.map((r) => r.hora_fin.slice(0, 5)).sort()
+  const earliest = starts[0]
+  const latest = ends[ends.length - 1]
+  return `${capitalizedDays} · ${format12Hour(earliest)} – ${format12Hour(latest)}`
+}

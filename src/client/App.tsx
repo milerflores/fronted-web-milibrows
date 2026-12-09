@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useApi } from "../shared/api/useApi";
-import type { PublicStylistDto, ServiceDto } from "../shared/api/types";
+import type { PublicStudioInfoDto, PublicStylistDto, ServiceDto } from "../shared/api/types";
+import { formatStudioScheduleSummary } from "../shared/agenda/dates";
 import { mapPublicStylist, mapService } from "../shared/agenda/agendaService";
 import { signOut } from "../shared/agenda/authService";
 import type { Session } from "../shared/agenda/authService";
@@ -132,6 +133,10 @@ function App() {
   const { session, loading, error: authError } = useAuth();
   const catalog = useApi<ServiceDto[]>("/servicios");
   const team = useApi<PublicStylistDto[]>("/estilistas");
+  const studioInfo = useApi<PublicStudioInfoDto>("/estudio");
+  const scheduleSummary =
+    formatStudioScheduleSummary(studioInfo.data?.horarios) ||
+    "Lunes a sábado · 9:00 a. m. – 8:00 p. m.";
   const [route, setRoute] = useState(readRoute);
   const [menuOpen, setMenuOpen] = useState(false);
   const [bookingService, setBookingService] = useState(
@@ -220,6 +225,7 @@ function App() {
             key={portalLayout ? "portal" : "public"}
             services={catalog.data?.map(mapService) ?? null}
             stylists={team.data?.map(mapPublicStylist) ?? null}
+            studioInfo={studioInfo.data}
             loading={catalog.loading}
             error={catalog.error}
             teamLoading={team.loading}
@@ -386,7 +392,7 @@ function App() {
             <div className="space-y-2 text-sm leading-relaxed text-white/75">
               <p className="font-semibold text-white">Visítanos</p>
               <p>Jirón Alberto Montellanos 289, Lima 15018</p>
-              <p>Lunes a sábado · 9:00 a. m. – 8:00 p. m.</p>
+              <p>{scheduleSummary}</p>
             </div>
           </div>
         </footer>

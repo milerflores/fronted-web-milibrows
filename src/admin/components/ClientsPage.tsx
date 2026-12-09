@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { getClientList } from '../../shared/agenda/agendaService'
+import { todayKey } from '../../shared/agenda/dates'
 import type { AgendaData, Client, Actor } from '../../shared/agenda/types'
+import { exportToExcel } from '../../shared/exportExcel'
 import { EmptyState, Feedback } from '../../shared/components/Forms'
 import { Icon } from './Icon'
 
@@ -68,9 +70,34 @@ export function ClientsPage({ actor, data, notice, onOpen, onEdit, onNew }: Clie
             Contacto e historial de atenciones en un solo lugar.
           </p>
         </div>
-        <button type="button" className="api-primary" onClick={onNew}>
-          Nuevo cliente
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="api-secondary"
+            disabled={!visible.length}
+            onClick={() => {
+              exportToExcel(`milibrows-clientes-${todayKey()}`, [
+                {
+                  name: 'Clientes',
+                  columns: ['ID', 'Nombre completo', 'Tipo doc.', 'N.º documento', 'Teléfono', 'Correo'],
+                  rows: visible.map((c) => [
+                    c.id,
+                    c.name,
+                    c.documentTypeCode || 'DOC',
+                    c.documentNumber,
+                    c.phone,
+                    c.email,
+                  ]),
+                },
+              ])
+            }}
+          >
+            Exportar Excel
+          </button>
+          <button type="button" className="api-primary" onClick={onNew}>
+            Nuevo cliente
+          </button>
+        </div>
       </div>
       <Feedback notice={notice ?? ''} />
       <section aria-label="Listado de clientes" className="api-panel">
