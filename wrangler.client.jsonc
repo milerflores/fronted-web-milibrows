@@ -1,0 +1,18 @@
+// Worker del portal de clientes → https://reservas.<subdominio-cuenta>.workers.dev
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "reservas",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/storage/*"]
+  },
+  "vars": {
+    "API_ORIGIN": "https://milibrows-api-09b6aa14dd12.herokuapp.com"
+  }
+}

@@ -7,5 +7,6 @@ export function appUrl(app: 'client' | 'admin', route = ''): string {
     url.hash = route
     return url.toString()
   }
-  return `../${app}/${route}`
+  const base = app === 'client' ? import.meta.env.VITE_CLIENT_URL : import.meta.env.VITE_ADMIN_URL
+  return base ? `${String(base).replace(/\/$/, '')}/${route}` : `../${app}/${route}`
 }

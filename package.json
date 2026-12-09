@@ -13,7 +13,10 @@
     "lint": "eslint .",
     "preview": "npm run preview:client",
     "preview:client": "vite preview --mode client",
-    "preview:admin": "vite preview --mode admin"
+    "preview:admin": "vite preview --mode admin",
+    "deploy:client": "npm run build:client && wrangler deploy -c wrangler.client.jsonc",
+    "deploy:admin": "npm run build:admin && wrangler deploy -c wrangler.admin.jsonc",
+    "deploy": "npm run deploy:client && npm run deploy:admin"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -33,6 +36,7 @@
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.2",
-    "vite": "^8.3.4"
+    "vite": "^8.3.4",
+    "wrangler": "^4.172.1"
   }
 }
