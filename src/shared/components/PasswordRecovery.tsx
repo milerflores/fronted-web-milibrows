@@ -33,7 +33,11 @@ export function PasswordRecovery() {
           ...(token ? { token, contrasena: password, contrasena_confirmacion: confirmation } : {}),
         },
       )
-      setNotice(result.mensaje)
+      setNotice(
+        token
+          ? result.mensaje
+          : `${result.mensaje} Revisa tu bandeja de entrada y la carpeta de spam. El correo puede tardar unos minutos.`,
+      )
       setPassword('')
       setConfirmation('')
     } catch (cause) {
