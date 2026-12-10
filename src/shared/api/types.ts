@@ -258,6 +258,8 @@ export interface StudioConfigDto {
 
 export interface PublicStudioInfoDto {
   monto_por_punto: string
+  /** Máximo de servicios por cita nueva (clientes y personal). */
+  max_servicios_cita: number
   horarios: ScheduleDto[]
   niveles: LevelDto[]
 }

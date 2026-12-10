@@ -3,7 +3,7 @@ import { saveAppointment } from '../../shared/agenda/agendaService'
 import { endTime, formatDateTimeLabel } from '../../shared/agenda/dates'
 import { useAuth } from '../../shared/agenda/useAuth'
 import type { Appointment } from '../../shared/agenda/types'
-import { BookingForm } from '../../shared/components/BookingForm'
+import { BookingWizard } from '../components/BookingWizard'
 import { ServiceResults } from '../../shared/components/Forms'
 
 const money = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
@@ -31,7 +31,7 @@ export function BookingPage({
 
   return (
     <main id="booking-content" className="client-container py-12 sm:py-16">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-5xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-4xl sm:text-5xl">
@@ -40,35 +40,11 @@ export function BookingPage({
             <p className="mt-2 text-sm text-stone">
               {created
                 ? 'Te esperamos en MiliBrows Studio. Puedes gestionar tu reserva cuando lo necesites.'
-                : 'Elige tus servicios, fecha, hora y estilista en menos de un minuto.'}
+                : 'Tres pasos: tus servicios, el horario que prefieras y la confirmación.'}
             </p>
           </div>
-          <ol
-            aria-label="Pasos de la reserva"
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold"
-          >
-            <li
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${
-                !created ? 'bg-champagne text-black' : 'text-sage-dark'
-              }`}
-            >
-              <span>1.</span>
-              <span>Servicios y horario</span>
-            </li>
-            <span aria-hidden="true" className="text-stone/60">
-              →
-            </span>
-            <li
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${
-                created ? 'bg-status-active-bg text-status-active-text' : 'text-stone'
-              }`}
-            >
-              <span>2.</span>
-              <span>Confirmación</span>
-            </li>
-          </ol>
         </div>
-        <div className="api-panel mt-8">
+        <div className={created ? 'api-panel mt-8' : 'mt-8'}>
           {created ? (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-sage/25 bg-[#EEF3E8] p-5">
@@ -135,7 +111,7 @@ export function BookingPage({
               </div>
             </div>
           ) : (
-            <BookingForm
+            <BookingWizard
               initialServiceId={initialServiceId}
               signedIn={session?.role === 'cliente'}
               onRequireAuth={onRequireAuth}

@@ -12,6 +12,7 @@ import { ApiError, resource } from '../api/http'
 import { groupServices, mapService, mapServiceCategory } from '../agenda/agendaService'
 import { appointmentIso, endTime, formatStudioDays, todayKey } from '../agenda/dates'
 import { availableStartTimes } from '../agenda/availability'
+import { serviceLimitText, useMaxServicesPerAppointment } from '../agenda/serviceLimit'
 import { Feedback, Field } from './Forms'
 
 export interface BookingSelection {
@@ -40,6 +41,7 @@ export function BookingForm({
   const employees = useApi<EmployeeDto[]>(internal ? '/empleados' : null, true)
   const studioSchedule = useApi<ScheduleDto[]>('/horario-estudio')
   const studioDays = formatStudioDays(studioSchedule.data)
+  const maxServices = useMaxServicesPerAppointment()
   const [serviceIds, setServiceIds] = useState<string[]>(initialServiceId ? [initialServiceId] : [])
   const [date, setDate] = useState(todayKey)
   const [stylistId, setStylistId] = useState('')
@@ -64,6 +66,7 @@ export function BookingForm({
   const selected = services.filter((service) => serviceIds.includes(service.id))
   const validIds = selected.map((service) => service.id)
   const multiMode = perService && selected.length > 1
+  const limitReached = selected.length >= maxServices
 
   const params = new URLSearchParams({ fecha: date })
   validIds.forEach((id) => params.append('ids_servicios[]', id))
@@ -128,6 +131,13 @@ export function BookingForm({
       return
     }
 
+    if (selected.length > maxServices) {
+      setError(
+        `Una cita puede incluir como máximo ${maxServices} ${maxServices === 1 ? 'servicio' : 'servicios'}.`,
+      )
+      return
+    }
+
     let lines: { serviceId: string; stylistId: string; startTime: string }[] = []
     if (multiMode) {
       for (const svc of selected) {
@@ -149,7 +159,7 @@ export function BookingForm({
       const validTime = internal
         ? !!startTime && new Date(appointmentIso(date, startTime)) > new Date()
         : times.includes(startTime)
-      if (!selected.length || selected.length > 20 || !selectedEmployee || !validTime) {
+      if (!selected.length || !selectedEmployee || !validTime) {
         setError('Selecciona los servicios, una estilista y un horario disponible.')
         return
       }
@@ -180,7 +190,13 @@ export function BookingForm({
   return (
     <form onSubmit={submit} aria-busy={saving} className="space-y-8">
       <section>
-        <h2 className="font-display text-2xl">Elige tus servicios</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="font-display text-2xl">Elige tus servicios</h2>
+          <span aria-live="polite" className="text-sm text-stone">
+            {selected.length} de {maxServices} elegidos
+          </span>
+        </div>
+        <p className="mt-1 text-sm text-stone">{serviceLimitText(maxServices)}</p>
         <Feedback loading={catalog.loading} error={catalog.error} onRetry={catalog.reload} />
         {!catalog.loading && !catalog.error && !services.length && (
           <p className="mt-4 text-stone">Aún no hay servicios disponibles para reservar.</p>
@@ -193,33 +209,39 @@ export function BookingForm({
               </h3>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
-              {group.services.map((service) => (
-                <label
-                  key={service.id}
-                  className={`flex h-full cursor-pointer items-start gap-3 rounded-card border p-4 text-sm transition ${serviceIds.includes(service.id) ? 'border-gold bg-champagne/30' : 'border-line bg-white hover:border-gold/60'}`}
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-1 accent-[#C9A24B]"
-                    checked={serviceIds.includes(service.id)}
-                    disabled={saving}
-                    onChange={() => {
-                      setServiceIds((current) =>
-                        current.includes(service.id)
-                          ? current.filter((id) => id !== service.id)
-                          : [...current, service.id],
-                      )
-                      setStartTime('')
-                    }}
-                  />
-                  <span>
-                    <strong className="block">{service.name}</strong>
-                    <span className="mt-1 block text-stone">
-                      {service.duration} min · S/ {service.price.toFixed(2)}
+              {group.services.map((service) => {
+                const checked = serviceIds.includes(service.id)
+                const blocked = !checked && limitReached
+                return (
+                  <label
+                    key={service.id}
+                    className={`flex h-full items-start gap-3 rounded-card border p-4 text-sm transition ${checked ? 'cursor-pointer border-gold bg-champagne/30' : blocked ? 'cursor-not-allowed border-line bg-white opacity-50' : 'cursor-pointer border-line bg-white hover:border-gold/60'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-1 accent-[#C9A24B]"
+                      checked={checked}
+                      disabled={saving || blocked}
+                      onChange={() => {
+                        setServiceIds((current) =>
+                          current.includes(service.id)
+                            ? current.filter((id) => id !== service.id)
+                            : current.length < maxServices
+                              ? [...current, service.id]
+                              : current,
+                        )
+                        setStartTime('')
+                      }}
+                    />
+                    <span>
+                      <strong className="block">{service.name}</strong>
+                      <span className="mt-1 block text-stone">
+                        {service.duration} min · S/ {service.price.toFixed(2)}
+                      </span>
                     </span>
-                  </span>
-                </label>
-              ))}
+                  </label>
+                )
+              })}
             </div>
           </div>
         ))}
@@ -303,7 +325,10 @@ export function BookingForm({
         {multiMode ? (
           <div className="space-y-4">
             {selected.map((svc) => {
-              const assign = serviceAssignments[svc.id] ?? { stylistId: '', startTime: '' }
+              const assign = serviceAssignments[svc.id] ?? {
+                stylistId: '',
+                startTime: '',
+              }
               const availList = perServiceAvailability.data[svc.id] ?? []
               const empAvail = availList.find(
                 (item) => String(item.id_empleado) === assign.stylistId,
@@ -326,7 +351,10 @@ export function BookingForm({
                         onChange={(event) =>
                           setServiceAssignments((current) => ({
                             ...current,
-                            [svc.id]: { stylistId: event.target.value, startTime: '' },
+                            [svc.id]: {
+                              stylistId: event.target.value,
+                              startTime: '',
+                            },
                           }))
                         }
                       >
@@ -358,7 +386,10 @@ export function BookingForm({
                           onChange={(event) =>
                             setServiceAssignments((current) => ({
                               ...current,
-                              [svc.id]: { ...assign, startTime: event.target.value },
+                              [svc.id]: {
+                                ...assign,
+                                startTime: event.target.value,
+                              },
                             }))
                           }
                         />
@@ -371,7 +402,10 @@ export function BookingForm({
                           onChange={(event) =>
                             setServiceAssignments((current) => ({
                               ...current,
-                              [svc.id]: { ...assign, startTime: event.target.value },
+                              [svc.id]: {
+                                ...assign,
+                                startTime: event.target.value,
+                              },
                             }))
                           }
                         >
