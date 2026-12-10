@@ -140,7 +140,8 @@ export function formatStudioDays(days: { dia_semana: number }[] | null | undefin
   return `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
 }
 
-function format12Hour(hhmm: string): string {
+/** "14:00" -> "2:00 p. m."; "09:30" -> "9:30 a. m." */
+export function format12Hour(hhmm: string): string {
   const [hStr, mStr] = hhmm.slice(0, 5).split(':')
   const h = Number(hStr)
   const m = Number(mStr)

@@ -12,7 +12,7 @@ import { ApiError, resource } from '../api/http'
 import { groupServices, mapService, mapServiceCategory } from '../agenda/agendaService'
 import { appointmentIso, endTime, formatStudioDays, todayKey } from '../agenda/dates'
 import { availableStartTimes } from '../agenda/availability'
-import { serviceLimitText, useMaxServicesPerAppointment } from '../agenda/serviceLimit'
+import { useMaxServicesPerAppointment } from '../agenda/serviceLimit'
 import { Feedback, Field } from './Forms'
 
 export interface BookingSelection {
@@ -190,13 +190,7 @@ export function BookingForm({
   return (
     <form onSubmit={submit} aria-busy={saving} className="space-y-8">
       <section>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="font-display text-2xl">Elige tus servicios</h2>
-          <span aria-live="polite" className="text-sm text-stone">
-            {selected.length} de {maxServices} elegidos
-          </span>
-        </div>
-        <p className="mt-1 text-sm text-stone">{serviceLimitText(maxServices)}</p>
+        <h2 className="font-display text-2xl">Elige tus servicios</h2>
         <Feedback loading={catalog.loading} error={catalog.error} onRetry={catalog.reload} />
         {!catalog.loading && !catalog.error && !services.length && (
           <p className="mt-4 text-stone">Aún no hay servicios disponibles para reservar.</p>

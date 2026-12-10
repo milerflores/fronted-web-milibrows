@@ -19,13 +19,14 @@ import {
   dateFromKey,
   dateKey,
   endTime,
+  format12Hour,
   formatDuration,
   formatHumanDate,
   formatStudioDays,
   todayKey,
 } from '../../shared/agenda/dates'
 import { availableStartTimes } from '../../shared/agenda/availability'
-import { serviceLimitText, useMaxServicesPerAppointment } from '../../shared/agenda/serviceLimit'
+import { useMaxServicesPerAppointment } from '../../shared/agenda/serviceLimit'
 import type { Service } from '../../shared/agenda/types'
 import type { BookingSelection } from '../../shared/components/BookingForm'
 import { Feedback } from '../../shared/components/Forms'
@@ -344,20 +345,6 @@ export function BookingWizard({
 
   const servicesStep = (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-stone">
-          {serviceLimitText(maxServices)}
-          {maxServices > 1 && ' Los organizamos seguidos para tu comodidad.'}
-        </p>
-        <span
-          aria-live="polite"
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            limitReached ? 'bg-champagne text-black' : 'bg-sand text-stone'
-          }`}
-        >
-          {selected.length} de {maxServices} elegidos
-        </span>
-      </div>
       {limitReached && (
         <p className="mt-3 rounded-card bg-sand px-4 py-3 text-sm">
           Llegaste al máximo de servicios para esta cita. Si quieres otro tratamiento, puedes
@@ -532,13 +519,13 @@ export function BookingWizard({
           )}
           {times.length > 0 && (
             <div>
-              <h4 className="text-sm font-semibold">Hora de inicio</h4>
+              <h4 className="text-sm font-semibold">Hora</h4>
               <TimeChips
                 times={times}
                 value={startTime}
                 disabled={saving}
                 onChange={setStartTime}
-                label="Hora de inicio"
+                label="Hora"
               />
               {stylistChoice === ANY && stylist && startTime && (
                 <p className="mt-3 text-xs text-stone">Te atenderá {stylist.nombre_completo}.</p>
@@ -673,7 +660,8 @@ export function BookingWizard({
           {formatHumanDate(date, { relative: false, includeYear: true })}
         </p>
         <p className="mt-1 text-sm">
-          {firstStart} – {lastEnd} · {formatDuration(duration)}
+          {firstStart && format12Hour(firstStart)} – {lastEnd && format12Hour(lastEnd)} ·{' '}
+          {formatDuration(duration)}
         </p>
         {!multiMode && stylist && (
           <p className="mt-1 text-sm text-stone">Con {stylist.nombre_completo}</p>
@@ -691,7 +679,7 @@ export function BookingWizard({
               <div>
                 <p className="font-semibold">{svc.name}</p>
                 <p className="mt-0.5 text-stone">
-                  {line.startTime} · {formatDuration(svc.duration)}
+                  {format12Hour(line.startTime)} · {formatDuration(svc.duration)}
                   {multiMode ? ` · ${stylistNames.get(line.stylistId) ?? ''}` : ''}
                 </p>
               </div>
@@ -716,7 +704,7 @@ export function BookingWizard({
       ? `${selected.map((s) => s.name).join(', ')} · ${formatDuration(duration)} · ${money.format(total)}`
       : '',
     2: scheduleReady
-      ? `${formatHumanDate(date)} · ${firstStart}${
+      ? `${formatHumanDate(date)} · ${firstStart ? format12Hour(firstStart) : ''}${
           !multiMode && stylist ? ` · ${stylist.nombre_completo}` : ''
         }`
       : '',
@@ -1009,7 +997,8 @@ function TimeChips({
   if (!times.length) return null
   const groups = [
     { title: 'Mañana', items: times.filter((t) => t < '12:00') },
-    { title: 'Tarde', items: times.filter((t) => t >= '12:00') },
+    { title: 'Tarde', items: times.filter((t) => t >= '12:00' && t < '18:00') },
+    { title: 'Noche', items: times.filter((t) => t >= '18:00') },
   ].filter((group) => group.items.length)
   return (
     <div role="radiogroup" aria-label={label} className="mt-3 space-y-3">
@@ -1019,23 +1008,29 @@ function TimeChips({
             {group.title}
           </p>
           <div className="flex flex-wrap gap-2">
-            {group.items.map((time) => (
-              <button
-                key={time}
-                type="button"
-                role="radio"
-                aria-checked={value === time}
-                disabled={disabled}
-                onClick={() => onChange(time)}
-                className={`min-w-[72px] cursor-pointer rounded-full border px-3 py-1.5 text-sm font-semibold tabular-nums transition focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 ${
-                  value === time
-                    ? 'border-gold bg-champagne text-black'
-                    : 'border-line bg-white hover:border-gold/60'
-                }`}
-              >
-                {time}
-              </button>
-            ))}
+            {group.items.map((time) => {
+              const label = format12Hour(time)
+              const [clock, ...period] = label.split(' ')
+              return (
+                <button
+                  key={time}
+                  type="button"
+                  role="radio"
+                  aria-checked={value === time}
+                  aria-label={label}
+                  disabled={disabled}
+                  onClick={() => onChange(time)}
+                  className={`min-w-[84px] cursor-pointer rounded-full border px-3 py-1.5 text-sm font-semibold tabular-nums transition focus-visible:outline-2 focus-visible:outline-gold disabled:opacity-50 ${
+                    value === time
+                      ? 'border-gold bg-champagne text-black'
+                      : 'border-line bg-white hover:border-gold/60'
+                  }`}
+                >
+                  {clock}
+                  <span className="ml-1 text-xs font-normal text-stone">{period.join(' ')}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
       ))}

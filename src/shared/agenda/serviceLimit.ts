@@ -10,9 +10,3 @@ export function useMaxServicesPerAppointment(): number {
   const value = studio.data?.max_servicios_cita
   return typeof value === 'number' && value > 0 ? value : DEFAULT_MAX_SERVICES
 }
-
-export function serviceLimitText(max: number): string {
-  return max === 1
-    ? 'Puedes reservar 1 servicio por cita.'
-    : `Puedes reservar hasta ${max} servicios por cita.`
-}
