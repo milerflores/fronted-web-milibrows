@@ -3,6 +3,7 @@ import { useApi } from '../../shared/api/useApi'
 import type { AppointmentDto } from '../../shared/api/types'
 import { cancelAppointment, mapAppointment } from '../../shared/agenda/agendaService'
 import { formatDateTimeLabel, relativeDaysBadge } from '../../shared/agenda/dates'
+import { clientCanChange, hoursLabel, useStudioRules } from '../../shared/agenda/serviceLimit'
 import { Drawer, EmptyState, Feedback, ServiceResults } from '../../shared/components/Forms'
 import { RescheduleForm } from '../../shared/components/RescheduleDialog'
 import type { Appointment, AppointmentStatus } from '../../shared/agenda/types'
@@ -18,6 +19,7 @@ const statusStyles: Record<AppointmentStatus, string> = {
 
 export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmentId?: string }) {
   const query = useApi<AppointmentDto[]>('/citas', true)
+  const { minHoursToChange } = useStudioRules()
   const [selectedId, setSelectedId] = useState<string | null>(initialAppointmentId ?? null)
   const [updatedSelection, setUpdatedSelection] = useState<Appointment | null>(null)
   const [mode, setMode] = useState<'detail' | 'reschedule' | 'cancel'>('detail')
@@ -229,55 +231,64 @@ export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmen
                 </label>
               )}
               <Feedback error={error} />
-              {selected.status === 'confirmada' && new Date(selected.startsAt) > new Date() && (
-                <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
-                  {mode === 'detail' ? (
-                    <>
-                      <button
-                        className="api-primary"
-                        onClick={() => {
-                          setMode('reschedule')
-                          setError('')
-                        }}
-                      >
-                        Reprogramar
-                      </button>
-                      <button
-                        className="api-secondary"
-                        onClick={() => {
-                          setMode('cancel')
-                          setReason('')
-                          setError('')
-                        }}
-                      >
-                        Cancelar cita
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        className="api-primary"
-                        disabled={busy}
-                        onClick={() => {
-                          void save()
-                        }}
-                      >
-                        {busy ? 'Guardando…' : 'Confirmar cancelación'}
-                      </button>
-                      <button
-                        className="api-secondary"
-                        disabled={busy}
-                        onClick={() => {
-                          setMode('detail')
-                          setError('')
-                        }}
-                      >
-                        Volver
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+              {selected.status === 'confirmada' &&
+                new Date(selected.startsAt) > new Date() &&
+                !clientCanChange(selected.startsAt, minHoursToChange) && (
+                  <p className="mt-6 rounded-card bg-sand p-4 text-sm">
+                    Solo puedes cancelar o reprogramar hasta {hoursLabel(minHoursToChange)} antes de
+                    tu cita. Para cualquier cambio, comunícate con el estudio.
+                  </p>
+                )}
+              {selected.status === 'confirmada' &&
+                clientCanChange(selected.startsAt, minHoursToChange) && (
+                  <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
+                    {mode === 'detail' ? (
+                      <>
+                        <button
+                          className="api-primary"
+                          onClick={() => {
+                            setMode('reschedule')
+                            setError('')
+                          }}
+                        >
+                          Reprogramar
+                        </button>
+                        <button
+                          className="api-secondary"
+                          onClick={() => {
+                            setMode('cancel')
+                            setReason('')
+                            setError('')
+                          }}
+                        >
+                          Cancelar cita
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          className="api-primary"
+                          disabled={busy}
+                          onClick={() => {
+                            void save()
+                          }}
+                        >
+                          {busy ? 'Guardando…' : 'Confirmar cancelación'}
+                        </button>
+                        <button
+                          className="api-secondary"
+                          disabled={busy}
+                          onClick={() => {
+                            setMode('detail')
+                            setError('')
+                          }}
+                        >
+                          Volver
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
             </>
           )}
         </Drawer>

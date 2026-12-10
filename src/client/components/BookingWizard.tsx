@@ -26,7 +26,7 @@ import {
   todayKey,
 } from '../../shared/agenda/dates'
 import { availableStartTimes } from '../../shared/agenda/availability'
-import { useMaxServicesPerAppointment } from '../../shared/agenda/serviceLimit'
+import { hoursLabel, useStudioRules } from '../../shared/agenda/serviceLimit'
 import type { Service } from '../../shared/agenda/types'
 import type { BookingSelection } from '../../shared/components/BookingForm'
 import { Feedback } from '../../shared/components/Forms'
@@ -72,7 +72,7 @@ export function BookingWizard({
   const catalog = useApi<ServiceCatalogDto>('/servicios', false, true)
   const team = useApi<PublicStylistDto[]>('/estilistas')
   const studioSchedule = useApi<ScheduleDto[]>('/horario-estudio')
-  const maxServices = useMaxServicesPerAppointment()
+  const { maxServices, minHoursToChange } = useStudioRules()
   const openWeekdays = new Set((studioSchedule.data ?? []).map((row) => row.dia_semana))
   const isClosed = (key: string) => openWeekdays.size > 0 && !openWeekdays.has(isoWeekday(key))
   const studioDays = formatStudioDays(studioSchedule.data)
@@ -693,8 +693,11 @@ export function BookingWizard({
         <strong className="font-display text-2xl">{money.format(total)}</strong>
       </div>
       <p className="text-xs text-stone">
-        Si tienes descuento por nivel en MiliBrows Club, se aplicará automáticamente al confirmar.
-        El pago se realiza en el estudio · Jirón Alberto Montellanos 289, Lima.
+        Precios incluyen IGV. Si tienes descuento por nivel en MiliBrows Club, se aplicará
+        automáticamente al confirmar. El pago se realiza en el estudio · Jirón Alberto Montellanos
+        289, Lima.
+        {minHoursToChange > 0 &&
+          ` Puedes cancelar o reprogramar hasta ${hoursLabel(minHoursToChange)} antes de tu cita.`}
       </p>
     </div>
   )
