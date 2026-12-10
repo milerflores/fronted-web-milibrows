@@ -39,9 +39,15 @@ import { StylistNextServiceCard } from './components/StylistNextServiceCard'
 import { exportToExcel } from '../shared/exportExcel'
 import logo from '../assets/images/logo/logo.png'
 
+/** Página inicial del panel: Administración abre el dashboard; el resto del personal, la agenda. */
+function homeRoute(role: string) {
+  return role === 'administrador' ? 'dashboard' : 'agenda'
+}
+
 function readRoute() {
   if (window.location.pathname.includes('restablecer-contrasena')) return 'recuperar'
-  return window.location.hash.slice(1) || 'agenda'
+  // Sin ruta, cada rol abre su página inicial (ver homeRoute).
+  return window.location.hash.slice(1)
 }
 
 function SecurityPage({ session }: { session: Session }) {
@@ -358,7 +364,7 @@ function Workspace({
     { id: 'fidelizacion', label: 'Fidelización', allowed: session.role === 'administrador' },
     { id: 'configuracion', label: 'Estudio', allowed: session.role === 'administrador' },
   ].filter((item) => item.allowed)
-  const view = route === 'seguridad' || tabs.some((item) => item.id === route) ? route : 'agenda'
+  const view = route === 'seguridad' || tabs.some((item) => item.id === route) ? route : homeRoute(session.role)
 
   function updated(result: CreatedAppointment, message = 'Cita guardada correctamente.') {
     setBooking(false)
@@ -372,7 +378,7 @@ function Workspace({
     <div className="flex h-dvh flex-col overflow-hidden bg-ivory font-sans text-graphite">
       <header className="relative z-20 shrink-0 border-b border-line bg-sand shadow-[0_2px_12px_rgb(26_26_26/4%)]">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 sm:px-8 lg:flex-nowrap">
-          <a href="#agenda" className="inline-flex shrink-0 items-center">
+          <a href={`#${homeRoute(session.role)}`} className="inline-flex shrink-0 items-center">
             <img src={logo} alt="MiliBrows Studio" className="w-[135px] sm:w-[145px]" />
           </a>
           <nav
@@ -926,8 +932,8 @@ function App() {
           <div className="mt-8">
             <SignInForm
               area="admin"
-              onSignedIn={() => {
-                window.location.hash = 'agenda'
+              onSignedIn={(signed) => {
+                window.location.hash = homeRoute(signed.role)
               }}
             />
           </div>

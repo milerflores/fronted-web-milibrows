@@ -85,10 +85,7 @@ export function ClientProfileDialog({
             <span aria-hidden="true">←</span>
             <span>{backLabel}</span>
           </button>
-          <p className="text-xs font-semibold tracking-[.16em] text-caramel-dark uppercase">
-            Ficha de cliente
-          </p>
-          <h1 className="mt-1 font-display text-3xl">{client?.name ?? 'Cliente'}</h1>
+          <h1 className="font-display text-3xl">{client?.name ?? 'Cliente'}</h1>
           <p className="mt-1 text-sm text-stone">
             {actor.role === 'estilista'
               ? 'Información de tus atenciones con esta cliente'

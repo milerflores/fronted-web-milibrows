@@ -375,7 +375,7 @@ export function RegisterPaymentModal({
 
   if (embedded) return formContent
   return (
-    <Drawer eyebrow="Cobros" title="Registrar cobro" busy={busy} onClose={onClose}>
+    <Drawer title="Registrar cobro" busy={busy} onClose={onClose}>
       {formContent}
     </Drawer>
   )
@@ -415,7 +415,7 @@ function VoidPaymentModal({
     }
   }
   return (
-    <Drawer eyebrow="Cobros" title={`Anular cobro #${payment.id}`} busy={busy} onClose={onClose}>
+    <Drawer title={`Anular cobro #${payment.id}`} busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <p className="rounded-card bg-sand p-4 text-sm">
           {payment.metodo?.nombre} · S/ {payment.importe}. Se revertirán
@@ -540,14 +540,16 @@ export function PaymentsPage({ isAdmin }: { isAdmin: boolean }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className="api-secondary"
-            disabled={!payments.data?.length}
-            onClick={exportPaymentsExcel}
-          >
-            Exportar Excel
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              className="api-secondary"
+              disabled={!payments.data?.length}
+              onClick={exportPaymentsExcel}
+            >
+              Exportar Excel
+            </button>
+          )}
           <button
             className="api-primary"
             disabled={!methods.data?.length}

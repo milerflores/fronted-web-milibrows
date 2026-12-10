@@ -182,7 +182,7 @@ export function RescheduleDialog({
 }) {
   const [busy, setBusy] = useState(false)
   return (
-    <Drawer eyebrow="Agenda" title="Reprogramar cita" busy={busy} onClose={onClose}>
+    <Drawer title="Reprogramar cita" busy={busy} onClose={onClose}>
       <RescheduleForm
         appointment={appointment}
         onClose={onClose}

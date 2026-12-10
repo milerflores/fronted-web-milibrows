@@ -1,98 +1,127 @@
-# MiliBrows Studio — Frontend Web (Portal de Clientes y Panel Administrativo)
+# MiliBrows Studio — Frontend Web (Portal de Clientes y Panel Interno)
 
-Aplicación web desarrollada con **React 19**, **TypeScript**, **Vite 8** y **Tailwind CSS v4** que reúne dos entradas independientes conectadas a la API REST de `backend-milibrows` (`/api/v1`):
+Aplicación web desarrollada con **React 19**, **TypeScript**, **Vite 8** y **Tailwind CSS v4**. Tiene dos aplicaciones independientes que usan la API de MiliBrows Studio:
 
-- **Portal de clientes (`client`)**: `http://localhost:5173`
-- **Panel administrativo (`admin`)**: `http://localhost:5174`
+- **Portal de clientes:** catálogo, reservas, citas, perfil y club de puntos.
+- **Panel interno:** agenda, clientes, cobros, inventario, servicios, personal, fidelización y configuración del estudio.
 
-## Requisitos previos
+> Proyecto académico (IDAT – EFSRT) basado en el negocio MiliBrows Studio.
 
-- **Node.js** >= 20 y **npm** >= 10
-- **Backend API (`backend-milibrows`)** ejecutándose en `http://localhost:8000` con MySQL configurado y CORS/Sanctum habilitados para `localhost:5173` y `localhost:5174`.
+## Ver la demo
 
-## Instalación y configuración
+El sistema completo está publicado y se puede usar sin instalar nada:
 
-1. **Clonar el repositorio e instalar dependencias**
-   ```bash
-   npm install
-   ```
+- **Portal de clientes:** https://reservas.milibrows.workers.dev
+- **Panel interno del estudio:** https://panel.milibrows.workers.dev
 
-2. **Configurar variables de entorno (opcional en desarrollo local)**
-   ```bash
-   cp .env.example .env.local
-   ```
-   Valores predeterminados:
-   ```dotenv
-   VITE_API_URL=/api/v1
-   API_PROXY_TARGET=http://localhost:8000
-   ```
-   En desarrollo, Vite redirige `/api/*` al servidor Laravel definido en `API_PROXY_TARGET` preservando cookies de sesión y CSRF de Sanctum.
+Las cuentas para entrar a la demo se entregan por separado.
 
-## Ejecutar en desarrollo
+## Proyectos relacionados
 
-Inicia cada interfaz en una terminal separada:
+| Proyecto | Repositorio | Qué es |
+| --- | --- | --- |
+| Backend API | [backend-api-milibrows](https://github.com/milerflores/backend-api-milibrows) | API Laravel + MySQL (**necesario** para este proyecto) |
+| **Frontend web** (este) | [fronted-web-milibrows](https://github.com/milerflores/fronted-web-milibrows) | Portal de clientes y panel interno |
+| App móvil | [app-movil-milibrows](https://github.com/milerflores/app-movil-milibrows) | App de clientes (Expo / React Native) |
+
+## Requisitos
+
+- **Node.js** 20 o superior y **npm** 10 o superior
+- El **backend** funcionando en `http://localhost:8000`, con la base de datos migrada, la cuenta de Administración creada y, de preferencia, los datos de prueba cargados. Sigue las instrucciones de su README.
+
+## Instalación
 
 ```bash
-# Portal de clientes (http://localhost:5173)
+git clone https://github.com/milerflores/fronted-web-milibrows.git
+cd fronted-web-milibrows
+npm install
+```
+
+No hace falta configurar variables de entorno: por defecto, el frontend envía las peticiones `/api` al backend en `http://localhost:8000`, conservando la sesión y la protección CSRF.
+
+Si tu backend corre en otro puerto, crea un archivo `.env.local` a partir de `.env.example` y cambia `API_PROXY_TARGET`:
+
+```dotenv
+API_PROXY_TARGET=http://localhost:8001
+```
+
+## Levantar el proyecto
+
+Con el backend ya corriendo, abre **dos terminales** en la carpeta del proyecto:
+
+```bash
+# Terminal 1 — Portal de clientes
 npm run dev:client
 ```
 
 ```bash
-# Panel interno (http://localhost:5174)
+# Terminal 2 — Panel interno
 npm run dev:admin
 ```
 
-*(En Windows PowerShell con política de ejecución restringida, usa `npm.cmd run dev:client` y `npm.cmd run dev:admin`).*
+| Aplicación | Dirección |
+| --- | --- |
+| Portal de clientes | http://localhost:5173 |
+| Panel interno | http://localhost:5174 |
+
+En Windows PowerShell, si aparece un error de política de ejecución, usa `npm.cmd run dev:client` y `npm.cmd run dev:admin`.
+
+## Cómo probarlo
+
+- **Panel interno:** entra con la cuenta de Administración que creaste en el backend. La primera vez se pedirá configurar el **doble factor (MFA)**: escanea el código QR con Google Authenticator o Microsoft Authenticator. También puedes entrar con las cuentas de recepción y de estilistas que crea el seeder del backend.
+- **Portal de clientes:** entra con una cuenta de cliente del seeder, o regístrate con una cuenta nueva. Una cuenta nueva debe **verificar su correo** antes de reservar. En local el correo no se envía: el enlace de verificación está en `storage/logs/laravel.log` del backend.
+- **Recuperar contraseña:** el enlace también queda en el log del backend.
+
+## Qué ve cada rol en el panel
+
+| Sección | Administración | Recepción | Estilista |
+| --- | :---: | :---: | :---: |
+| Dashboard (resumen e ingresos) | ✅ Página inicial | — | — |
+| Agenda | ✅ | ✅ Página inicial | ✅ Solo sus citas (página inicial) |
+| Clientes | ✅ | ✅ | — |
+| Cobros | ✅ | ✅ | — |
+| Exportar Excel de clientes y cobros | ✅ | — | — |
+| Inventario | ✅ | — | Solo sus insumos |
+| Servicios, Personal, Fidelización y Estudio | ✅ | — | — |
+
+Los permisos también los valida la API: ocultar una opción en el panel no es la única protección.
 
 ## Funcionalidades
 
 ### Portal de clientes (`src/client`)
-- Catálogo público de servicios con imágenes, descripciones, duración y precios.
-- Registro con tipo y número de documento (`DNI`, `CE`, `PAS`, vinculando ficha previa si existe), inicio de sesión, recuperación y cambio de contraseña desde *Mi perfil*.
-- Reserva de citas con **uno o varios servicios**, con opción de elegir **distinta estilista y horario por servicio**.
-- Consulta, reprogramación y cancelación de citas propias futuras y confirmadas.
-- Perfil editable, **puntos acumulados, nivel de fidelización (Glow / Golden / VIP), historial de movimientos de puntos, pagos registrados** e historial de atenciones.
+- Catálogo de servicios con categorías, imágenes, descripción, duración y precio.
+- Registro con documento (`DNI`, `CE`, `PAS`) y verificación de correo, inicio de sesión y recuperación de contraseña.
+- Reserva de uno o varios servicios con elección de estilista y horario disponible.
+- Consulta, reprogramación y cancelación de citas propias.
+- Perfil, club de puntos (Glow / Golden / VIP), historial de atenciones y pagos.
 
-### Panel administrativo (`src/admin`)
-- **Agenda**: vista general o por estilista, reserva de citas (incluyendo creación de fichas sin cuenta), inicio de servicios (`en_proceso`), cierre de atención con resultados individuales y notas por servicio, descuentos manuales por servicio y cobro directo.
-- **Clientes**: listado, búsqueda, creación y edición de fichas con tipo y número de documento (`DNI`, `CE`, `PAS`) e historial.
-- **Cobros e ingresos** *(Administración y Recepción)*: cobros totales o parciales (Efectivo, Yape, Plin, Tarjeta, Transferencia), anulación con motivo y reversión de puntos, y resumen de ingresos por fecha y método.
-- **Inventario** *(Administración y Estilistas)*: gestión de insumos en unidades enteras, alertas de reposición, movimientos (`entrada`, `salida`, `devolucion`, `ajuste`), entregas agrupadas a estilistas y marcado de agotamiento.
-- **Servicios**: catálogo interno con carga, reemplazo y eliminación de imágenes (JPG, PNG, WebP hasta 2 MB).
-- **Personal**: cuentas, roles, restablecimiento de contraseñas, foto de perfil, servicios habilitados, horarios, ausencias y atenciones.
-- **Fidelización**: CRUD de niveles de fidelización, motivos de descuento manual y ajustes de puntos.
-- **Estudio y Seguridad**: horario del estudio, cierres excepcionales, canales de notificación, tasa de puntos (`monto_por_punto`) y recordatorios, cambio de contraseña y gestión de 2FA (TOTP + regeneración de códigos de respaldo).
+### Panel interno (`src/admin`)
+- **Agenda:** vista de calendario semanal o de lista, reservas (también para clientes sin cuenta), inicio y cierre de servicios, notas de tratamiento, descuentos y cobros.
+- **Clientes:** búsqueda, fichas, historial y edición.
+- **Cobros:** pagos totales o parciales, anulaciones con motivo y resumen de ingresos.
+- **Inventario:** insumos, movimientos de stock, entregas a estilistas y alertas de reposición.
+- **Servicios:** catálogo, categorías e imágenes (JPG, PNG o WebP de hasta 2 MB).
+- **Personal:** cuentas, roles, contraseñas, foto, servicios habilitados, horarios y ausencias.
+- **Fidelización:** niveles, motivos de descuento y ajustes de puntos.
+- **Estudio y Seguridad:** horario, cierres, avisos, puntos, cambio de contraseña y doble factor.
 
 ## Scripts disponibles
 
 ```bash
-npm run dev:client    # Servidor de desarrollo del portal de clientes (:5173)
-npm run dev:admin     # Servidor de desarrollo del panel interno (:5174)
-npm run lint          # Verificación con ESLint
-npm run build         # Verifica TypeScript y compila ambos bundles (dist/client y dist/admin)
-npm run build:client  # Compila solo el portal de clientes
-npm run build:admin   # Compila solo el panel administrativo
+npm run dev:client    # Portal de clientes en http://localhost:5173
+npm run dev:admin     # Panel interno en http://localhost:5174
+npm run lint          # Revisión con ESLint
+npm run build         # Verifica TypeScript y compila ambas aplicaciones (dist/client y dist/admin)
 ```
-
-## Despliegue en producción
-
-`npm run build` genera dos carpetas independientes:
-- `dist/client` — Portal de clientes
-- `dist/admin` — Panel administrativo
-
-En producción:
-1. Configura `VITE_API_URL` apuntando a tu API si no comparten prefijo `/api/v1`.
-2. Configura el servidor web para enrutar `/api/*` a Laravel y devolver el `index.html` correspondiente para rutas SPA (incluyendo `/restablecer-contrasena` en el portal).
-3. Alinea en el backend `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS`, `CORS_ALLOWED_ORIGINS` y cookies seguras sobre HTTPS.
 
 ## Estructura del proyecto
 
 ```text
 src/
 ├── shared/
-│   ├── api/         # Cliente HTTP (CSRF/cookies), tipos DTO, manejo de errores y hook useApi
-│   ├── agenda/      # Adaptadores de dominio, fechas (America/Lima), sesión y disponibilidad
-│   └── components/  # Formularios reutilizables, BookingForm, RescheduleDialog, MfaPanel, ChangePasswordSection y recuperación
-├── client/          # Portal de clientes (páginas, componentes y recursos)
-└── admin/           # Panel interno (Agenda, Clientes, Cobros, Inventario, Servicios, Personal, Fidelización, Estudio)
+│   ├── api/         # Cliente HTTP (cookies y CSRF), tipos de la API y hook useApi
+│   ├── agenda/      # Sesión, fechas (America/Lima), disponibilidad y adaptadores de citas
+│   └── components/  # Formularios, reserva, reprogramación, MFA y recuperación de contraseña
+├── client/          # Portal de clientes (páginas y componentes)
+└── admin/           # Panel interno (Agenda, Clientes, Cobros, Inventario, Servicios, Personal…)
 ```

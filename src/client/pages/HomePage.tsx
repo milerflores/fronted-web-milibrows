@@ -144,13 +144,18 @@ export function HomePage({
         className="client-home-hero relative isolate flex items-center justify-center overflow-hidden text-center text-white"
         aria-labelledby="hero-title"
       >
-        <img
-          src={hero}
-          alt=""
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-[54%_center]"
-        />
+        {/* En celulares la foto se recortaba demasiado: se usa el fondo sólido de .client-home-hero
+            y una imagen vacía para que el navegador no descargue la foto. */}
+        <picture className="hidden sm:contents">
+          <source media="(max-width: 639px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" />
+          <img
+            src={hero}
+            alt=""
+            className="absolute inset-0 -z-20 h-full w-full object-cover object-[54%_center]"
+          />
+        </picture>
         <div
-          className="absolute inset-0 -z-10 bg-gradient-to-b from-graphite/60 via-graphite/40 to-graphite/55"
+          className="absolute inset-0 -z-10 hidden bg-gradient-to-b from-graphite/60 via-graphite/40 to-graphite/55 sm:block"
           aria-hidden="true"
         />
         <div className="client-container relative z-10 flex flex-col items-center pb-20 pt-44 sm:pt-48">

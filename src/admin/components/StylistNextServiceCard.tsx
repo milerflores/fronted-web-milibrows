@@ -98,7 +98,7 @@ export function ServiceStateConfirmModal({
   }
 
   return (
-    <Drawer eyebrow="Mi agenda" title={meta.title} busy={busy} onClose={onClose}>
+    <Drawer title={meta.title} busy={busy} onClose={onClose}>
       <p className="text-sm leading-relaxed text-stone">{meta.question(service, clientName)}</p>
       <div className="mt-4">
         <Feedback error={error} />

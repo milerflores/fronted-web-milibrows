@@ -71,29 +71,31 @@ export function ClientsPage({ actor, data, notice, onOpen, onEdit, onNew }: Clie
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            className="api-secondary"
-            disabled={!visible.length}
-            onClick={() => {
-              exportToExcel(`milibrows-clientes-${todayKey()}`, [
-                {
-                  name: 'Clientes',
-                  columns: ['ID', 'Nombre completo', 'Tipo doc.', 'N.º documento', 'Teléfono', 'Correo'],
-                  rows: visible.map((c) => [
-                    c.id,
-                    c.name,
-                    c.documentTypeCode || 'DOC',
-                    c.documentNumber,
-                    c.phone,
-                    c.email,
-                  ]),
-                },
-              ])
-            }}
-          >
-            Exportar Excel
-          </button>
+          {actor.role === 'administrador' && (
+            <button
+              type="button"
+              className="api-secondary"
+              disabled={!visible.length}
+              onClick={() => {
+                exportToExcel(`milibrows-clientes-${todayKey()}`, [
+                  {
+                    name: 'Clientes',
+                    columns: ['ID', 'Nombre completo', 'Tipo doc.', 'N.º documento', 'Teléfono', 'Correo'],
+                    rows: visible.map((c) => [
+                      c.id,
+                      c.name,
+                      c.documentTypeCode || 'DOC',
+                      c.documentNumber,
+                      c.phone,
+                      c.email,
+                    ]),
+                  },
+                ])
+              }}
+            >
+              Exportar Excel
+            </button>
+          )}
           <button type="button" className="api-primary" onClick={onNew}>
             Nuevo cliente
           </button>

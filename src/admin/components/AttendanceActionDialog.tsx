@@ -195,7 +195,6 @@ export function AttendanceActionDialog({
   const [busy, setBusy] = useState(false)
   return (
     <Drawer
-      eyebrow="Agenda"
       title={action === 'complete' ? 'Completar atención' : 'Registrar inasistencia'}
       busy={busy}
       onClose={onClose}

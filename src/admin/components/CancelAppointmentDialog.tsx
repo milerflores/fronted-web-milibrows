@@ -149,7 +149,7 @@ export function CancelAppointmentDialog({
   const [busy, setBusy] = useState(false)
   return (
     <Drawer
-      eyebrow={`Agenda · Cita ${appointment.id.toUpperCase()}`}
+      eyebrow={`Cita ${appointment.id.toUpperCase()}`}
       title="Cancelar cita"
       busy={busy}
       onClose={onClose}

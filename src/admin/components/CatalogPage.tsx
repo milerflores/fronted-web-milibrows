@@ -142,7 +142,7 @@ function CategoryManager({
     }
   }
   return (
-    <Drawer eyebrow="Servicios" title="Categorías" busy={busy} onClose={onClose}>
+    <Drawer title="Categorías" busy={busy} onClose={onClose}>
       <div className="space-y-6">
         <p className="text-sm text-stone">
           Las categorías ordenan el catálogo. Un número de orden menor aparece primero.
@@ -270,7 +270,6 @@ function ServiceEditor({
   }
   return (
     <Drawer
-      eyebrow="Servicios"
       title={record ? 'Editar servicio' : 'Nuevo servicio'}
       busy={busy}
       onClose={onClose}
@@ -310,7 +309,7 @@ function ServiceEditor({
               onChange={(event) => setDescription(event.target.value)}
             />
           </label>
-          <section className="space-y-4 rounded-card border border-line p-4">
+          <section className="space-y-4 rounded-card border border-line bg-sand/70 p-4">
             <label className="block text-sm font-semibold">
               Imagen del servicio
               <input
@@ -318,7 +317,7 @@ function ServiceEditor({
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 disabled={busy}
-                className="api-input mt-2"
+                className="peer sr-only"
                 onChange={(event) => {
                   const file = event.target.files?.[0] ?? null
                   if (
@@ -339,6 +338,17 @@ function ServiceEditor({
                   setError('')
                 }}
               />
+              <span
+                aria-hidden="true"
+                className={`mt-2 flex flex-wrap items-center gap-3 rounded-[12px] border border-dashed border-gold/60 bg-white px-3 py-2.5 font-normal peer-focus-visible:outline-2 peer-focus-visible:outline-gold ${busy ? 'opacity-60' : 'cursor-pointer hover:border-gold'}`}
+              >
+                <span className="rounded-full bg-graphite px-4 py-1.5 text-sm font-semibold text-white">
+                  Seleccionar imagen
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm text-stone">
+                  {image ? image.name : 'Ningún archivo seleccionado'}
+                </span>
+              </span>
             </label>
             <p className="text-sm text-stone">JPG, PNG o WebP. Máximo 2 MB.</p>
             {(image

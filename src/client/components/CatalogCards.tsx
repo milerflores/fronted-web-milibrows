@@ -167,10 +167,7 @@ function StylistCard({
           {stylist.name}
         </h3>
         {stylist.specialty && <p className="mt-1 text-sm text-stone">{stylist.specialty}</p>}
-        <p className="mt-5 text-xs font-semibold tracking-[.12em] text-caramel-dark uppercase">
-          Servicios
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-5 flex flex-wrap gap-2">
           {enabled.length ? (
             enabled.map((service) => (
               <span

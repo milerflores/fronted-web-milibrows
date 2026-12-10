@@ -466,7 +466,11 @@ input {
     font-size: clamp(3.2rem, 14vw, 4.6rem);
   }
   .client-home-hero {
-    min-height: max(700px, 100svh);
+    min-height: max(560px, 88svh);
+    background:
+      radial-gradient(120% 70% at 50% 18%, rgb(201 162 75 / 22%), transparent 62%),
+      radial-gradient(90% 60% at 50% 110%, rgb(169 113 79 / 18%), transparent 70%),
+      var(--color-graphite);
   }
 }
 

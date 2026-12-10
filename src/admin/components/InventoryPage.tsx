@@ -89,7 +89,6 @@ function SupplyEditorModal({
 
   return (
     <Drawer
-      eyebrow="Inventario"
       title={record ? 'Editar insumo' : 'Nuevo insumo'}
       busy={busy}
       onClose={onClose}
@@ -248,7 +247,7 @@ function MovementModal({
   }
 
   return (
-    <Drawer eyebrow="Inventario" title="Registrar movimiento de stock" busy={busy} onClose={onClose}>
+    <Drawer title="Registrar movimiento de stock" busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <label className="block text-sm font-semibold">
           Insumo
@@ -370,7 +369,7 @@ function AssignSupplyModal({
   }
 
   return (
-    <Drawer eyebrow="Inventario" title="Entregar insumo a estilista" busy={busy} onClose={onClose}>
+    <Drawer title="Entregar insumo a estilista" busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <label className="block text-sm font-semibold">
           Insumo

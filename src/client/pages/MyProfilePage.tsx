@@ -196,7 +196,7 @@ function ProfileEditor({
     }
   }
   return (
-    <Drawer eyebrow="Mi perfil" title="Mis datos de contacto" onClose={onClose} busy={busy}>
+    <Drawer title="Mis datos de contacto" onClose={onClose} busy={busy}>
       <form onSubmit={submit} className="space-y-5">
         <Field
           label="Nombre"

@@ -155,7 +155,7 @@ export function MyAppointmentsPage({ initialAppointmentId }: { initialAppointmen
         <Drawer
           eyebrow={
             mode === 'detail'
-              ? 'Detalle de cita'
+              ? undefined
               : (selected.services[0]?.serviceName ??
                 formatDateTimeLabel(selected.date, selected.startTime))
           }

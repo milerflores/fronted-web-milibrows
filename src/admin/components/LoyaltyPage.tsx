@@ -58,7 +58,7 @@ function PointAdjustmentModal({
   }
 
   return (
-    <Drawer eyebrow="Fidelización" title="Ajuste manual de puntos" busy={busy} onClose={onClose}>
+    <Drawer title="Ajuste manual de puntos" busy={busy} onClose={onClose}>
       <form onSubmit={submit} className="space-y-5">
         <label className="block text-sm font-semibold">
           Cliente
@@ -147,7 +147,6 @@ function ReasonEditor({
   }
   return (
     <Drawer
-      eyebrow="Fidelización"
       title={initial ? 'Editar motivo de descuento' : 'Nuevo motivo de descuento'}
       busy={busy}
       onClose={onClose}

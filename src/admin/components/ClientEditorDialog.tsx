@@ -101,7 +101,6 @@ export function ClientEditorDialog({
 
   return (
     <Drawer
-      eyebrow="Clientes"
       title={client ? 'Editar cliente' : 'Nuevo cliente'}
       busy={saving}
       onClose={onClose}
