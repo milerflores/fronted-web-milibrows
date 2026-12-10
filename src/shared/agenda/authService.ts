@@ -12,6 +12,7 @@ export interface Session {
   stylistId?: string
   mfaRequired: boolean
   mfaConfigured: boolean
+  emailVerified: boolean
 }
 
 const roles = {
@@ -45,6 +46,8 @@ export function mapSession(profile: ProfileDto, mfaRequired = false): Session {
     stylistId: profile.id_empleado === null ? undefined : String(profile.id_empleado),
     mfaRequired,
     mfaConfigured: profile.segundo_factor_configurado,
+    // Una API anterior a la verificación no envía el campo: se considera verificado.
+    emailVerified: profile.correo_verificado ?? true,
   }
 }
 

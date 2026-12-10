@@ -21,6 +21,7 @@ import { HomePage } from "./pages/HomePage";
 import { BookingPage } from "./pages/BookingPage";
 import { ServiceDetailPage } from "./pages/ServiceDetailPage";
 import { ClientAccessPage } from "./pages/ClientAccessPage";
+import { EmailVerificationBanner } from "./components/EmailVerificationBanner";
 import { MyAppointmentsPage } from "./pages/MyAppointmentsPage";
 import { MyHomePage, MyProfilePage } from "./pages/MyProfilePage";
 import logo from "../assets/images/logo/logo.png";
@@ -547,7 +548,12 @@ function App() {
           id="client-scroll"
           className="min-h-0 flex-1 overflow-y-auto"
         >
-          <div className="flex min-h-full flex-col">{bodyContent}</div>
+          <div className="flex min-h-full flex-col">
+            {!session.emailVerified && (
+              <EmailVerificationBanner email={session.accessEmail} />
+            )}
+            {bodyContent}
+          </div>
         </div>
       </div>
     );

@@ -28,6 +28,7 @@ export interface ProfileDto {
   id_cliente: number | null
   id_empleado: number | null
   segundo_factor_configurado: boolean
+  correo_verificado: boolean
 }
 
 export interface ServiceCategoryDto {
