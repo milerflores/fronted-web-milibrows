@@ -100,7 +100,7 @@ export function formatDateTimeLabel(
   options?: { relative?: boolean; includeYear?: boolean },
 ): string {
   const label = formatHumanDate(date, options)
-  return time ? `${label} · ${time}` : label
+  return time ? `${label} · ${format12Hour(time)}` : label
 }
 
 export function relativeDaysBadge(date: string): string | null {
@@ -149,6 +149,16 @@ export function format12Hour(hhmm: string): string {
   const period = h >= 12 ? 'p. m.' : 'a. m.'
   const hour12 = h % 12 || 12
   return `${hour12}:${String(m).padStart(2, '0')} ${period}`
+}
+
+/** Rango legible: "2:00 p. m. – 3:30 p. m.". */
+export function format12HourRange(start: string, end: string): string {
+  return `${format12Hour(start)} – ${format12Hour(end)}`
+}
+
+/** Etiqueta compacta de hora en punto para ejes de calendario: 14 -> "2 p. m.". */
+export function formatHourMark(hour: number): string {
+  return `${hour % 12 || 12} ${hour >= 12 && hour < 24 ? 'p. m.' : 'a. m.'}`
 }
 
 export function formatStudioScheduleSummary(

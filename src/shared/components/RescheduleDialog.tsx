@@ -5,7 +5,14 @@ import { useApi } from '../api/useApi'
 import type { AvailabilityDto, ScheduleDto } from '../api/types'
 import { rescheduleAppointment } from '../agenda/agendaService'
 import { availableStartTimes } from '../agenda/availability'
-import { endTime, formatStudioDays, todayKey } from '../agenda/dates'
+import {
+  endTime,
+  format12Hour,
+  format12HourRange,
+  formatHumanDate,
+  formatStudioDays,
+  todayKey,
+} from '../agenda/dates'
 import type { Appointment, CreatedAppointment } from '../agenda/types'
 import { Drawer, Feedback, Field } from './Forms'
 
@@ -86,7 +93,8 @@ export function RescheduleForm({
   return (
     <form onSubmit={submit} className="space-y-5" aria-busy={busy}>
       <p className="rounded-card bg-sand p-4 text-sm">
-        Cita actual · {appointment.date} · {appointment.startTime} · {appointment.stylistName}
+        Cita actual · {formatHumanDate(appointment.date, { includeYear: true })} ·{' '}
+        {format12Hour(appointment.startTime)} · {appointment.stylistName}
       </p>
       <p className="text-sm text-stone">
         Selecciona el nuevo horario. Se conservarán los servicios, los precios y los {duration}{' '}
@@ -144,7 +152,7 @@ export function RescheduleForm({
           <option value="">Seleccionar hora</option>
           {times.map((start) => (
             <option key={start} value={start}>
-              {start} – {endTime(start, duration)}
+              {format12HourRange(start, endTime(start, duration))}
             </option>
           ))}
         </select>

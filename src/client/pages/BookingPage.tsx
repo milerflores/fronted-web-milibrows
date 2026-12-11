@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { saveAppointment } from '../../shared/agenda/agendaService'
-import { endTime, formatDateTimeLabel } from '../../shared/agenda/dates'
+import { endTime, format12Hour, formatDateTimeLabel } from '../../shared/agenda/dates'
 import { useAuth } from '../../shared/agenda/useAuth'
 import type { Appointment } from '../../shared/agenda/types'
 import { BookingWizard } from '../components/BookingWizard'
@@ -70,7 +70,9 @@ export function BookingPage({
                   </p>
                   <p className="mt-1 font-display text-xl text-graphite sm:text-2xl">
                     {formatDateTimeLabel(created.date, created.startTime, { includeYear: true })}
-                    {createdDuration > 0 ? `–${endTime(created.startTime, createdDuration)}` : ''}
+                    {createdDuration > 0
+                      ? ` – ${format12Hour(endTime(created.startTime, createdDuration))}`
+                      : ''}
                   </p>
                 </div>
               </div>

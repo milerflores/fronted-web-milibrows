@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { resource } from '../../shared/api/http'
 import type { AppointmentDto } from '../../shared/api/types'
 import { mapAppointment } from '../../shared/agenda/agendaService'
-import { endTime, formatHumanDate, timeToMinutes, todayKey } from '../../shared/agenda/dates'
+import {
+  endTime,
+  format12HourRange,
+  formatHumanDate,
+  timeToMinutes,
+  todayKey,
+} from '../../shared/agenda/dates'
 import type {
   Appointment,
   AppointmentService,
@@ -232,8 +238,11 @@ export function StylistNextServiceCard({
           </h2>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#484D3D]">
             <span className="font-semibold text-[#2E3524]">
-              {formatHumanDate(appointment.date)} · {service.startTime} –{' '}
-              {endTime(service.startTime, service.agreedDuration)}
+              {formatHumanDate(appointment.date)} ·{' '}
+              {format12HourRange(
+                service.startTime,
+                endTime(service.startTime, service.agreedDuration),
+              )}
             </span>
             <span aria-hidden="true" className="hidden text-[#94A181] sm:inline">
               •

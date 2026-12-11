@@ -9,7 +9,7 @@ import type {
   StudioClosureDto,
   StudioConfigDto,
 } from '../../shared/api/types'
-import { todayKey } from '../../shared/agenda/dates'
+import { format12HourRange, todayKey } from '../../shared/agenda/dates'
 import { Feedback, Field } from '../../shared/components/Forms'
 import { ScheduleEditor } from './ScheduleEditor'
 
@@ -273,7 +273,7 @@ function ClosuresSection() {
                 <p className="font-semibold">
                   {c.fecha}{' '}
                   <span className="font-normal text-stone">
-                    · {c.hora_inicio && c.hora_fin ? `${c.hora_inicio.slice(0, 5)}–${c.hora_fin.slice(0, 5)}` : 'Todo el día'}
+                    · {c.hora_inicio && c.hora_fin ? format12HourRange(c.hora_inicio, c.hora_fin) : 'Todo el día'}
                   </span>
                 </p>
                 <p className="text-stone">{c.motivo}</p>

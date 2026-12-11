@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { InputHTMLAttributes, ReactNode } from 'react'
+import { format12Hour } from '../agenda/dates'
 
 export function Field({
   label,
@@ -371,7 +372,7 @@ export function ServiceResults({
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{service.serviceName}</p>
             <p className="mt-1 text-stone">
-              {service.startTime ? `${service.startTime} · ` : ''}
+              {service.startTime ? `${format12Hour(service.startTime)} · ` : ''}
               {service.stylistName ? `${service.stylistName} · ` : ''}
               {service.agreedDuration} min · {labels[service.result] ?? service.result}
             </p>

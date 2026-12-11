@@ -15,7 +15,7 @@ import type {
   Appointment,
   CreatedAppointment,
 } from '../../shared/agenda/types'
-import { endTime, formatHumanDate } from '../../shared/agenda/dates'
+import { endTime, format12HourRange, formatHumanDate } from '../../shared/agenda/dates'
 import { Drawer, Feedback, ServiceResults } from '../../shared/components/Forms'
 import { RescheduleForm } from '../../shared/components/RescheduleDialog'
 import { AttendanceActionForm } from './AttendanceActionDialog'
@@ -187,8 +187,8 @@ export function AppointmentDialog({
             <div>
               <dt className="text-stone">Fecha y horario</dt>
               <dd className="mt-1.5 font-semibold">
-                {formatHumanDate(appointment.date, { includeYear: true })} · {displayStartTime}–
-                {endTime(displayStartTime, duration)}
+                {formatHumanDate(appointment.date, { includeYear: true })} ·{' '}
+                {format12HourRange(displayStartTime, endTime(displayStartTime, duration))}
               </dd>
             </div>
             <div>

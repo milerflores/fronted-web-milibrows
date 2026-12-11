@@ -10,7 +10,14 @@ import type {
 } from '../api/types'
 import { ApiError, resource } from '../api/http'
 import { groupServices, mapService, mapServiceCategory } from '../agenda/agendaService'
-import { appointmentIso, endTime, formatStudioDays, todayKey } from '../agenda/dates'
+import {
+  appointmentIso,
+  endTime,
+  format12Hour,
+  formatHumanDate,
+  formatStudioDays,
+  todayKey,
+} from '../agenda/dates'
 import { availableStartTimes } from '../agenda/availability'
 import { useMaxServicesPerAppointment } from '../agenda/serviceLimit'
 import { Feedback, Field } from './Forms'
@@ -406,7 +413,7 @@ export function BookingForm({
                           <option value="">Seleccionar hora</option>
                           {slotTimes.map((time) => (
                             <option key={time} value={time}>
-                              {time}
+                              {format12Hour(time)}
                             </option>
                           ))}
                         </select>
@@ -440,7 +447,7 @@ export function BookingForm({
                 <option value="">Seleccionar hora</option>
                 {times.map((time) => (
                   <option key={time} value={time}>
-                    {time}
+                    {format12Hour(time)}
                   </option>
                 ))}
               </select>
@@ -462,7 +469,7 @@ export function BookingForm({
         </div>
         {!multiMode && selectedEmployee && startTime && (
           <p className="mt-3 text-sm text-stone">
-            {employeeName} · {date} · {startTime}
+            {employeeName} · {formatHumanDate(date)} · {format12Hour(startTime)}
           </p>
         )}
       </div>

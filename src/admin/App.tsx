@@ -7,7 +7,14 @@ import { mapAppointment } from '../shared/agenda/agendaService'
 import { restoreSession, signOut } from '../shared/agenda/authService'
 import type { Session } from '../shared/agenda/authService'
 import { useAuth } from '../shared/agenda/useAuth'
-import { addDays, dateFromKey, dateKey, startOfWeek, todayKey } from '../shared/agenda/dates'
+import {
+  addDays,
+  dateFromKey,
+  dateKey,
+  format12Hour,
+  startOfWeek,
+  todayKey,
+} from '../shared/agenda/dates'
 import type {
   AgendaData,
   Appointment,
@@ -721,7 +728,7 @@ function Workspace({
                               }}
                             >
                               <div className="flex flex-wrap items-center justify-between gap-2">
-                                <strong>{item.startTime}</strong>
+                                <strong>{format12Hour(item.startTime)}</strong>
                                 <div className="flex flex-wrap items-center gap-1.5">
                                   {item.status === 'completada' && item.pendingBalance > 0 && (
                                     <span className="rounded-full bg-[#FAF0EA] px-2.5 py-0.5 text-xs font-semibold text-caramel-dark">

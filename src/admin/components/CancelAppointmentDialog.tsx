@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { dateFromKey, endTime } from '../../shared/agenda/dates'
+import { dateFromKey, endTime, format12HourRange } from '../../shared/agenda/dates'
 import { AgendaOperationError, cancelAppointment } from '../../shared/agenda/agendaService'
 import type { AgendaData, Appointment, CreatedAppointment, Actor } from '../../shared/agenda/types'
 import { Drawer } from '../../shared/components/Forms'
@@ -76,7 +76,7 @@ export function CancelAppointmentForm({
         <p className="font-semibold">{client?.name ?? `Cliente ${appointment.clientId}`}</p>
         <p className="mt-1 text-stone">{fullDate.format(dateFromKey(appointment.date))}</p>
         <p className="mt-1 text-stone">
-          {appointment.startTime} – {endTime(appointment.startTime, duration)} ·{' '}
+          {format12HourRange(appointment.startTime, endTime(appointment.startTime, duration))} ·{' '}
           {stylist?.name ?? appointment.stylistName}
         </p>
         <ul className="mt-3 list-inside list-disc border-t border-line pt-3 text-stone">

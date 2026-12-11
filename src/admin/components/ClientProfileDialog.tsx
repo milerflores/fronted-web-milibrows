@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { dateFromKey, endTime } from '../../shared/agenda/dates'
+import { dateFromKey, endTime, format12HourRange } from '../../shared/agenda/dates'
 import { getClientProfile } from '../../shared/agenda/agendaService'
 import type {
   AgendaData,
@@ -167,8 +167,11 @@ export function ClientProfileDialog({
                   >
                     <div>
                       <p className="text-sm font-semibold">
-                        {dateLabel.format(dateFromKey(appointment.date))} · {appointment.startTime}–
-                        {endTime(appointment.startTime, durationOf(appointment))}
+                        {dateLabel.format(dateFromKey(appointment.date))} ·{' '}
+                        {format12HourRange(
+                          appointment.startTime,
+                          endTime(appointment.startTime, durationOf(appointment)),
+                        )}
                       </p>
                       <p className="mt-1 text-xs text-stone">
                         {data.stylists.find((item) => item.id === appointment.stylistId)?.name ??

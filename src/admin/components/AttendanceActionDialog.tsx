@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { resource } from '../../shared/api/http'
 import type { AppointmentDto } from '../../shared/api/types'
 import { mapAppointment } from '../../shared/agenda/agendaService'
+import { format12Hour, formatHumanDate } from '../../shared/agenda/dates'
 import type { Appointment, CreatedAppointment } from '../../shared/agenda/types'
 import { Drawer, Feedback } from '../../shared/components/Forms'
 
@@ -88,7 +89,8 @@ export function AttendanceActionForm({
   return (
     <form onSubmit={submit} className="space-y-6" aria-busy={busy}>
       <p className="text-sm text-stone">
-        Cita {appointment.id} · {appointment.date} · {appointment.startTime}
+        Cita {appointment.id} · {formatHumanDate(appointment.date)} ·{' '}
+        {format12Hour(appointment.startTime)}
       </p>
       {action === 'complete' ? (
         <>

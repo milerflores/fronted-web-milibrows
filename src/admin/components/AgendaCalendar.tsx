@@ -1,4 +1,11 @@
-import { addDays, dateKey, timeToMinutes, todayKey } from '../../shared/agenda/dates'
+import {
+  addDays,
+  dateKey,
+  format12Hour,
+  formatHourMark,
+  timeToMinutes,
+  todayKey,
+} from '../../shared/agenda/dates'
 import type { Appointment, AppointmentStatus } from '../../shared/agenda/types'
 import { StatusBadge } from './StatusBadge'
 
@@ -133,7 +140,7 @@ export function AgendaCalendar({
             {HOURS.map((hour) => (
               <div key={hour} className="calendar-columns grid">
                 <div className="border-r border-line bg-[#FCFBF9]/60 px-3 py-3 text-right text-xs font-medium text-stone">
-                  {String(hour).padStart(2, '0')}:00
+                  {formatHourMark(hour)}
                 </div>
                 {days.map((day) => {
                   const key = dateKey(day)
@@ -156,11 +163,11 @@ export function AgendaCalendar({
                             type="button"
                             className={`appointment-card block w-full px-2.5 py-1.5 text-left ${cardClasses[appointment.status]}`}
                             onClick={() => onSelect(appointment, entry.serviceId)}
-                            aria-label={`${entry.startTime}, ${entry.title}, ${appointment.status}${entry.hasPendingBalance ? ', saldo pendiente' : ''}`}
-                            title={`${entry.startTime} · ${entry.title} · ${entry.subtitle}${entry.hasPendingBalance ? ` · Saldo S/ ${appointment.pendingBalance.toFixed(2)}` : ''}`}
+                            aria-label={`${format12Hour(entry.startTime)}, ${entry.title}, ${appointment.status}${entry.hasPendingBalance ? ', saldo pendiente' : ''}`}
+                            title={`${format12Hour(entry.startTime)} · ${entry.title} · ${entry.subtitle}${entry.hasPendingBalance ? ` · Saldo S/ ${appointment.pendingBalance.toFixed(2)}` : ''}`}
                           >
                             <span className="flex items-center justify-between gap-1 text-[11px] font-bold leading-tight opacity-85">
-                              <span>{entry.startTime}</span>
+                              <span>{format12Hour(entry.startTime)}</span>
                               {entry.hasPendingBalance && (
                                 <span
                                   className="rounded-full bg-[#FAF0EA] px-1.5 py-0.5 text-[10px] font-bold text-caramel-dark"
@@ -223,7 +230,7 @@ export function AgendaCalendar({
                       onClick={() => onSelect(entry.appointment, entry.serviceId)}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <strong className="text-sm">{entry.startTime}</strong>
+                        <strong className="text-sm">{format12Hour(entry.startTime)}</strong>
                         <StatusBadge status={entry.appointment.status} />
                       </div>
                       <p className="mt-1 text-sm font-semibold">{entry.title}</p>
